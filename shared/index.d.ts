@@ -327,15 +327,44 @@ export interface OfferFilters {
   maxPrice: number | null;
   /** ISO time the consumer can come by: offers whose pickup starts by then. */
   pickupBy: string | null;
+  /** D-106: one food category. */
+  foodCategory: FoodCategory | null;
 }
 
-export type OfferFilterField = 'maxPrice' | 'pickupBy';
+export type OfferFilterField = 'maxPrice' | 'pickupBy' | 'foodCategory';
 
-/** D-87: checks the filters; `pickupBy` must not be in the past. */
+/** D-87: checks the filters; `pickupBy` must not be in the past; D-106: `foodCategory` must be known. */
 export declare function validateOfferFilters(
-  input: { maxPrice?: unknown; pickupBy?: unknown },
+  input: { maxPrice?: unknown; pickupBy?: unknown; foodCategory?: unknown },
   now: Date,
 ): { ok: true; value: OfferFilters } | { ok: false; fields: OfferFilterField[] };
+
+/** D-106: the typed text, trimmed; empty or longer than `maxLength` is refused. */
+export declare function validateAssistantText(
+  text: unknown,
+  maxLength: number,
+): { ok: true; value: string } | { ok: false };
+
+export declare const ASSISTANT_OFFER_QUESTIONS: readonly ['pickup_end', 'price', 'bags_left'];
+export type AssistantOfferQuestion = (typeof ASSISTANT_OFFER_QUESTIONS)[number];
+
+/** D-106: the search filters the language model understood; a value that was not valid is null. */
+export interface AssistantSearchFilters {
+  foodCategory: FoodCategory | null;
+  maxPrice: number | null;
+  radiusKm: number | null;
+  /** "HH:MM", local time. */
+  pickupByTime: string | null;
+}
+
+export type AssistantIntent =
+  | { intent: 'search'; filters: AssistantSearchFilters }
+  | { intent: 'offer_question'; about: AssistantOfferQuestion; which: number | null }
+  | { intent: 'my_reservation' }
+  | { intent: 'not_understood' };
+
+/** D-106: reads the language model's answer; anything unexpected is not_understood. */
+export declare function readAssistantIntent(raw: unknown): AssistantIntent;
 
 /** D-99: a well-formed card for the pretend bank (only the format is checked). */
 export interface CardInput {

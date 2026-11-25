@@ -2,6 +2,8 @@
 import { File, Paths } from 'expo-file-system';
 import type {
   AcceptedFoodType,
+  AssistantOfferQuestion,
+  FoodCategory,
   ListingFoodCategory,
   StorageCondition,
   Language,
@@ -981,7 +983,15 @@ export interface SearchRadius {
  */
 export async function getNearbyOffers(
   token: string,
-  query: { latitude: number; longitude: number; radiusKm?: number; maxPrice?: number; pickupBy?: string },
+  query: {
+    latitude: number;
+    longitude: number;
+    radiusKm?: number;
+    maxPrice?: number;
+    pickupBy?: string;
+    /** D-106: one food category. */
+    foodCategory?: FoodCategory;
+  },
 ): Promise<Protected<{ kind: 'ok'; radius: SearchRadius; offers: Offer[] }>> {
   const params = new URLSearchParams({
     latitude: String(query.latitude),
@@ -990,6 +1000,7 @@ export async function getNearbyOffers(
   if (query.radiusKm !== undefined) params.set('radiusKm', String(query.radiusKm));
   if (query.maxPrice !== undefined) params.set('maxPrice', String(query.maxPrice));
   if (query.pickupBy !== undefined) params.set('pickupBy', query.pickupBy);
+  if (query.foodCategory !== undefined) params.set('foodCategory', query.foodCategory);
   const result = await protectedCall(`/listings/nearby?${params.toString()}`, {}, token);
   if (result.kind !== 'response') return result;
   const data = result.data;
@@ -1009,6 +1020,51 @@ export async function getOffer(
   return result.status === 200 && result.data !== null
     ? { kind: 'ok', offer: result.data as unknown as Offer }
     : { kind: 'unexpected' };
+}
+
+// US-36, US-37 (SDD C-17, decision D-106): the AI assistant. The server answers with data only; the app words it.
+
+/** What the assistant found or answered. */
+export type AssistantReply =
+  | {
+      kind: 'results';
+      filters: {
+        foodCategory: FoodCategory | null;
+        maxPrice: number | null;
+        pickupBy: string | null;
+        radiusKm: number;
+      };
+      offers: Offer[];
+    }
+  | { kind: 'answer'; about: AssistantOfferQuestion; offer: Offer }
+  /** E-AST-01: several offers could be meant; the consumer chooses one. */
+  | { kind: 'choose'; about: AssistantOfferQuestion; offers: Offer[] }
+  | { kind: 'needs_offer' }
+  | { kind: 'offer_gone' }
+  | { kind: 'reservations'; reservations: Reservation[] }
+  | { kind: 'not_understood' };
+
+/**
+ * POST /assistant/messages (FR-AST-01, FR-AST-02). The location is only used for this search (NFR-11a);
+ * `recentOfferIds` are the offers shown last, so "the second one" can be found. `unavailable` = E-AST-02.
+ */
+export async function askAssistant(
+  token: string,
+  body: { text: string; latitude: number; longitude: number; recentOfferIds: string[] },
+): Promise<Protected<{ kind: 'ok'; reply: AssistantReply } | { kind: 'invalid' } | { kind: 'unavailable' }>> {
+  const result = await protectedCall(
+    '/assistant/messages',
+    { method: 'POST', body: JSON.stringify(body) },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 200 && data !== null && typeof data.kind === 'string') {
+    return { kind: 'ok', reply: data as unknown as AssistantReply };
+  }
+  if (result.status === 503 && data?.error === 'E-AST-02') return { kind: 'unavailable' };
+  if (result.status === 400) return { kind: 'invalid' };
+  return { kind: 'unexpected' };
 }
 
 // US-28, US-30 (SDD C-09): no-card reservations, "I'm on my way" and the warning before the BR-07 block.

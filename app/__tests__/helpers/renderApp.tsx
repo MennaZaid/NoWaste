@@ -18,6 +18,7 @@ import ReservationScreen from '../../app/reservations/[id]';
 import MyReservationsScreen from '../../app/reservations/index';
 import ProfileScreen from '../../app/profile';
 import PayScreen from '../../app/pay/[id]';
+import AssistantScreen from '../../app/assistant';
 
 export function renderApp(initialUrl = '/') {
   return renderRouter(
@@ -40,6 +41,7 @@ export function renderApp(initialUrl = '/') {
       'reservations/index': MyReservationsScreen,
       profile: ProfileScreen,
       'pay/[id]': PayScreen,
+      assistant: AssistantScreen,
     },
     { initialUrl },
   );

@@ -15,3 +15,5 @@ if (existsSync(envFile)) {
 
 // US-12 (D-80): tests never depend on the developer's AI_VISION_MODE; a test that needs a draft uses setVision.
 process.env.AI_VISION_MODE = 'off';
+// US-36, US-37 (D-106): nor on AI_ASSISTANT_MODE; a test that needs the assistant uses setLlm.
+process.env.AI_ASSISTANT_MODE = 'off';

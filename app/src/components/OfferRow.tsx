@@ -1,0 +1,81 @@
+// One offer as a row: photo, name and price (D-65). Used by the consumer map's list and by the AI assistant (D-106),
+// so the assistant shows offers exactly like the map. Tapping it opens the product page.
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { Offer } from '@/api/client';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { listingText } from '@/listings/listingText';
+import { colors, radius, spacing } from '@/theme';
+import { AppText } from './AppText';
+import { ListingPhoto } from './ListingPhoto';
+
+export function OfferRow({
+  token,
+  offer,
+  onPress,
+  testID,
+  accessibilityHint,
+}: {
+  token: string;
+  offer: Offer;
+  onPress: () => void;
+  /** Default `offer-<id>`; the assistant gives its own, since one offer can appear in several replies. */
+  testID?: string;
+  /** Default "Opens the offer". */
+  accessibilityHint?: string;
+}) {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const name = listingText(offer, language).name ?? t('quickPost.title');
+  const price = t('listing.egp', { amount: offer.price });
+  return (
+    <Pressable
+      testID={testID ?? `offer-${offer.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={t('offers.pair', { first: name, second: price })}
+      accessibilityHint={accessibilityHint ?? t('offers.openHint')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <ListingPhoto
+        testID={testID === undefined ? `offer-photo-${offer.id}` : `${testID}-photo`}
+        token={token}
+        listingId={offer.id}
+        source="offer"
+        style={styles.thumbnail}
+      />
+      <View style={styles.rowText}>
+        <AppText variant="label">{name}</AppText>
+        <AppText color="primary" variant="label">
+          {price}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  rowPressed: {
+    backgroundColor: colors.accent,
+  },
+  thumbnail: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  rowText: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+});

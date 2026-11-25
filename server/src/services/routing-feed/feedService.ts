@@ -20,7 +20,7 @@ export interface RadiusSettings {
 }
 
 /** FR-RES-01 from the settings table; throws when the row is missing or not sensible. */
-async function readRadiusSettings(): Promise<RadiusSettings> {
+export async function readRadiusSettings(): Promise<RadiusSettings> {
   const value = (await getSetting('FR-RES-01'))?.value as Record<string, unknown> | null | undefined;
   const [defaultKm, minKm, maxKm, stepKm] = [
     value?.default_radius_km,
@@ -109,7 +109,8 @@ function numberParam(value: unknown): number | undefined {
  * GET /listings/nearby?latitude&longitude&radiusKm (FR-RES-01). Without radiusKm the FR-RES-01 default is used.
  * 400 `{"error":"invalid_search","fields":[...]}` for a missing or out-of-range location or distance.
  * D-87: the optional filters `maxPrice` (offers at or below it) and `pickupBy` (offers whose pickup starts by then),
- * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order.
+ * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-106: the optional
+ * `foodCategory` filter (one category); the assistant's search (FR-AST-01) calls this same function.
  */
 export async function nearbyOffers(query: {
   latitude?: unknown;
@@ -117,6 +118,7 @@ export async function nearbyOffers(query: {
   radiusKm?: unknown;
   maxPrice?: unknown;
   pickupBy?: unknown;
+  foodCategory?: unknown;
 }): Promise<{ radius: RadiusSettings & { km: number }; offers: OfferView[] }> {
   const settings = await readRadiusSettings();
   const latitude = numberParam(query.latitude);
@@ -128,7 +130,11 @@ export async function nearbyOffers(query: {
   if (!(radiusKm >= settings.minKm && radiusKm <= settings.maxKm)) fields.push('radiusKm');
   const now = clock.now();
   const filters = validateOfferFilters(
-    { maxPrice: numberParam(query.maxPrice), pickupBy: query.pickupBy === '' ? undefined : query.pickupBy },
+    {
+      maxPrice: numberParam(query.maxPrice),
+      pickupBy: query.pickupBy === '' ? undefined : query.pickupBy,
+      foodCategory: query.foodCategory === '' || query.foodCategory === null ? undefined : query.foodCategory,
+    },
     now,
   );
   if (!filters.ok) fields.push(...filters.fields);

@@ -503,11 +503,66 @@ function validateOfferFilters(input, now) {
   const pickupBy = input.pickupBy === undefined ? null : parseTime(input.pickupBy);
   if (input.pickupBy !== undefined && (pickupBy === null || pickupBy < now.getTime()))
     fields.push('pickupBy');
+  // D-106: one food category, so the map can find what the assistant finds ("bread near me").
+  const foodCategory = input.foodCategory === undefined ? null : input.foodCategory;
+  if (foodCategory !== null && !FOOD_CATEGORIES.includes(foodCategory)) fields.push('foodCategory');
   if (fields.length > 0) return { ok: false, fields };
   return {
     ok: true,
-    value: { maxPrice, pickupBy: pickupBy === null ? null : new Date(pickupBy).toISOString() },
+    value: { maxPrice, pickupBy: pickupBy === null ? null : new Date(pickupBy).toISOString(), foodCategory },
   };
+}
+
+/**
+ * D-106 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
+ * row ASSISTANT) is refused.
+ */
+function validateAssistantText(text, maxLength) {
+  if (typeof text !== 'string') return { ok: false };
+  const value = text.trim();
+  if (value === '' || Array.from(value).length > maxLength) return { ok: false };
+  return { ok: true, value };
+}
+
+/** D-106 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
+const ASSISTANT_OFFER_QUESTIONS = Object.freeze(['pickup_end', 'price', 'bags_left']);
+
+/** A positive number, also when written as text with Arabic-Indic digits ("٥٠"); otherwise null. */
+function positiveNumber(value) {
+  const number =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(toLatinDigits(value.trim())) : NaN;
+  return value !== '' && Number.isFinite(number) && number > 0 ? number : null;
+}
+
+/**
+ * D-106: reads what the language model understood. It never fails: a search keeps only the filter values that are
+ * valid (a wrong value is dropped, so it cannot narrow the search wrongly); a question needs a known topic; anything
+ * else is "not_understood". The values are checked again against the settings by the server.
+ */
+function readAssistantIntent(raw) {
+  const notUnderstood = { intent: 'not_understood' };
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return notUnderstood;
+  if (raw.intent === 'search') {
+    return {
+      intent: 'search',
+      filters: {
+        foodCategory: FOOD_CATEGORIES.includes(raw.foodCategory) ? raw.foodCategory : null,
+        maxPrice: positiveNumber(raw.maxPrice),
+        radiusKm: positiveNumber(raw.radiusKm),
+        pickupByTime: parseClockTime(raw.pickupByTime),
+      },
+    };
+  }
+  if (raw.intent === 'offer_question') {
+    if (!ASSISTANT_OFFER_QUESTIONS.includes(raw.about)) return notUnderstood;
+    return {
+      intent: 'offer_question',
+      about: raw.about,
+      which: isWholeNumberFrom(raw.which, 1) ? raw.which : null,
+    };
+  }
+  if (raw.intent === 'my_reservation') return { intent: 'my_reservation' };
+  return notUnderstood;
 }
 
 /**
@@ -585,4 +640,7 @@ module.exports = {
   REJECTION_REASONS,
   REJECTION_NOTE_MAX,
   validateRejection,
+  validateAssistantText,
+  ASSISTANT_OFFER_QUESTIONS,
+  readAssistantIntent,
 };

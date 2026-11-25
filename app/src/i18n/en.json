@@ -498,7 +498,10 @@
       "by": "By {{time}}",
       "apply": "Apply",
       "clearOne": "Clear",
-      "done": "Done"
+      "done": "Done",
+      "foodChip": "Food type",
+      "foodLabel": "Food type",
+      "anyFood": "Any food"
     },
     "reserve": "Reserve without a card",
     "soldOut": "Sorry, the last bag was just reserved by someone else.",
@@ -657,5 +660,43 @@
     "sending": "Sending…",
     "notRejected": "Your application is no longer Rejected, so it cannot be sent again.",
     "loadFailed": "Your application could not be loaded. Try again."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "open": "Ask the assistant",
+    "intro": "Ask for food in Arabic or English, for example \"bread near me under 50 pounds\". Or tap an example.",
+    "starters": {
+      "nearMe": "Food near me",
+      "cheap": "Food under 50 pounds",
+      "byEight": "Food I can pick up by 8 pm",
+      "myCode": "What is my pickup code?"
+    },
+    "readAloud": "Read answers aloud",
+    "textLabel": "Your request",
+    "placeholder": "For example: bread near me under 50 pounds",
+    "textError": "Type a request of up to {{max}} characters.",
+    "send": "Send",
+    "sending": "Sending…",
+    "found": "Offers found: {{count}}, within {{km}} km.",
+    "first": "First: {{name}}, {{price}}.",
+    "noResults": "No offers found within {{km}} km. Try another request or open the map.",
+    "understood": "Searching for: {{filters}}",
+    "within": "Within {{km}} km",
+    "answers": {
+      "pickup_end": "{{name}}: pickup ends {{time}}.",
+      "price": "{{name}}: {{price}} per bag.",
+      "bags_left": "{{name}}: bags left: {{count}}."
+    },
+    "choose": "Which offer do you mean? Tap one.",
+    "chooseHint": "Asks about this offer",
+    "needsOffer": "Search for food first, then ask about one of the offers.",
+    "offerGone": "That offer is no longer available.",
+    "noReservations": "You have no active reservations.",
+    "code": "{{name}}: your pickup code is {{code}}.",
+    "codeLater": "{{name}}: your pickup code appears when your pickup time starts.",
+    "notUnderstood": "Sorry, I did not understand. Try saying it another way, or tap an example.",
+    "unavailable": "The assistant is not available right now. You can still find food on the map.",
+    "openMap": "Open the map",
+    "noLocation": "Your location is not available, so searches are around central Cairo."
   }
 }

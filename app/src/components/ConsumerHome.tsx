@@ -9,36 +9,38 @@
 // applies; they work together, stay when the distance changes and can be cleared. The vendor rating filter waits for
 // ratings (a later story). D-88: the distance and the two filters are chips over the map; each chip opens a pop-up sheet
 // with its control, price and time are applied with Apply, and the list starts at about a third of the screen.
+// D-106: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
+// AI assistant (US-36, US-37).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { validateOfferFilters, type OfferFilters } from '@nowaste/shared';
+import { FOOD_CATEGORIES, validateOfferFilters, type FoodCategory, type OfferFilters } from '@nowaste/shared';
 import { getNearbyOffers, type Offer, type SearchRadius } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { parseAmount } from '@/listings/formHelpers';
-import { listingText } from '@/listings/listingText';
 import { FALLBACK_CENTER, readDevicePosition } from '@/location/devicePosition';
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { DateTimeField } from './DateTimeField';
 import { DistanceSlider } from './DistanceSlider';
 import { FilterSheet } from './FilterSheet';
-import { ListingPhoto } from './ListingPhoto';
 import { OffersMap, type Coordinates, type MapPlace } from './MapView';
 import { Notice } from './Notice';
+import { OfferRow } from './OfferRow';
+import { OptionList } from './OptionList';
 import { TextField } from './TextField';
 
 type Located = 'asking' | 'found' | 'denied';
 type Problem = 'unreachable' | 'unexpected';
 
-const NO_FILTERS: OfferFilters = { maxPrice: null, pickupBy: null };
+const NO_FILTERS: OfferFilters = { maxPrice: null, pickupBy: null, foodCategory: null };
 
-type Sheet = 'distance' | 'price' | 'pickup';
+type Sheet = 'distance' | 'price' | 'pickup' | 'food';
 
 /** D-88: one chip over the map; filled when its filter is set. */
 function Chip({
@@ -65,38 +67,6 @@ function Chip({
       <AppText variant="label" color={active ? 'onPrimary' : 'text'} numberOfLines={1}>
         {text} ▾
       </AppText>
-    </Pressable>
-  );
-}
-
-/** One row of the panel: photo, name and price (D-65). */
-function OfferRow({ token, offer, onPress }: { token: string; offer: Offer; onPress: () => void }) {
-  const { t } = useTranslation();
-  const { language } = useLanguage();
-  const name = listingText(offer, language).name ?? t('quickPost.title');
-  const price = t('listing.egp', { amount: offer.price });
-  return (
-    <Pressable
-      testID={`offer-${offer.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={t('offers.pair', { first: name, second: price })}
-      accessibilityHint={t('offers.openHint')}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-    >
-      <ListingPhoto
-        testID={`offer-photo-${offer.id}`}
-        token={token}
-        listingId={offer.id}
-        source="offer"
-        style={styles.thumbnail}
-      />
-      <View style={styles.rowText}>
-        <AppText variant="label">{name}</AppText>
-        <AppText color="primary" variant="label">
-          {price}
-        </AppText>
-      </View>
     </Pressable>
   );
 }
@@ -129,6 +99,7 @@ export function ConsumerHome() {
   const [pickupDraft, setPickupDraft] = useState<string | null>(null);
   const [priceError, setPriceError] = useState(false);
   const [pickupError, setPickupError] = useState(false);
+  const [foodDraft, setFoodDraft] = useState<FoodCategory | null>(null);
 
   const placeAt = useCallback((here: Coordinates | null) => {
     setCenter(here ?? FALLBACK_CENTER);
@@ -150,12 +121,13 @@ export function ConsumerHome() {
       const mine = ++request.current;
       setLoading(true);
       setProblem(null);
-      const { maxPrice, pickupBy } = filtersRef.current;
+      const { maxPrice, pickupBy, foodCategory } = filtersRef.current;
       const result = await getNearbyOffers(token, {
         ...at,
         radiusKm,
         ...(maxPrice === null ? {} : { maxPrice }),
         ...(pickupBy === null ? {} : { pickupBy }),
+        ...(foodCategory === null ? {} : { foodCategory }),
       });
       if (mine !== request.current) return;
       setLoading(false);
@@ -225,6 +197,7 @@ export function ConsumerHome() {
   function openSheet(next: Sheet) {
     setPriceText(filters.maxPrice === null ? '' : String(filters.maxPrice));
     setPickupDraft(filters.pickupBy);
+    setFoodDraft(filters.foodCategory);
     setPriceError(false);
     setPickupError(false);
     setSheet(next);
@@ -254,26 +227,52 @@ export function ConsumerHome() {
     }
   }
 
+  /** D-106: one food category, or none. */
+  function applyFood() {
+    setSheet(null);
+    if (foodDraft !== filtersRef.current.foodCategory) {
+      applyFilters({ ...filtersRef.current, foodCategory: foodDraft });
+    }
+  }
+
   /** Clear in one sheet: removes only that filter. */
-  function clearOne(which: 'price' | 'pickup') {
+  function clearOne(which: 'price' | 'pickup' | 'food') {
     setSheet(null);
     setPriceError(false);
     setPickupError(false);
     if (which === 'price') setPriceText('');
-    else setPickupDraft(null);
-    const next = which === 'price' ? { ...filters, maxPrice: null } : { ...filters, pickupBy: null };
-    if (next.maxPrice !== filters.maxPrice || next.pickupBy !== filters.pickupBy) applyFilters(next);
+    else if (which === 'pickup') setPickupDraft(null);
+    else setFoodDraft(null);
+    const next =
+      which === 'price'
+        ? { ...filters, maxPrice: null }
+        : which === 'pickup'
+          ? { ...filters, pickupBy: null }
+          : { ...filters, foodCategory: null };
+    if (
+      next.maxPrice !== filters.maxPrice ||
+      next.pickupBy !== filters.pickupBy ||
+      next.foodCategory !== filters.foodCategory
+    ) {
+      applyFilters(next);
+    }
   }
 
   function clearFilters() {
     setPriceText('');
     setPickupDraft(null);
+    setFoodDraft(null);
     setPriceError(false);
     setPickupError(false);
     applyFilters(NO_FILTERS);
   }
 
-  const activeFilters = (filters.maxPrice === null ? 0 : 1) + (filters.pickupBy === null ? 0 : 1);
+  const activeFilters =
+    (filters.maxPrice === null ? 0 : 1) +
+    (filters.pickupBy === null ? 0 : 1) +
+    (filters.foodCategory === null ? 0 : 1);
+  const foodValue =
+    filters.foodCategory === null ? t('offers.filters.anyFood') : t(`foodCategories.${filters.foodCategory}`);
   const priceValue =
     filters.maxPrice === null
       ? t('offers.filters.anyPrice')
@@ -320,7 +319,10 @@ export function ConsumerHome() {
             <Chip
               testID="offers-chip-distance"
               text={formatKm(distance)}
-              accessibilityLabel={t('offers.pair', { first: t('offers.distanceLabel'), second: formatKm(distance) })}
+              accessibilityLabel={t('offers.pair', {
+                first: t('offers.distanceLabel'),
+                second: formatKm(distance),
+              })}
               active={false}
               onPress={() => {
                 openSheet('distance');
@@ -330,7 +332,10 @@ export function ConsumerHome() {
           <Chip
             testID="offers-chip-price"
             text={filters.maxPrice === null ? t('offers.filters.priceChip') : priceValue}
-            accessibilityLabel={t('offers.pair', { first: t('offers.filters.maxPriceLabel'), second: priceValue })}
+            accessibilityLabel={t('offers.pair', {
+              first: t('offers.filters.maxPriceLabel'),
+              second: priceValue,
+            })}
             active={filters.maxPrice !== null}
             onPress={() => {
               openSheet('price');
@@ -339,12 +344,38 @@ export function ConsumerHome() {
           <Chip
             testID="offers-chip-pickup"
             text={filters.pickupBy === null ? t('offers.filters.pickupChip') : pickupValue}
-            accessibilityLabel={t('offers.pair', { first: t('offers.filters.pickupByLabel'), second: pickupValue })}
+            accessibilityLabel={t('offers.pair', {
+              first: t('offers.filters.pickupByLabel'),
+              second: pickupValue,
+            })}
             active={filters.pickupBy !== null}
             onPress={() => {
               openSheet('pickup');
             }}
           />
+          <Chip
+            testID="offers-chip-food"
+            text={filters.foodCategory === null ? t('offers.filters.foodChip') : foodValue}
+            accessibilityLabel={t('offers.pair', { first: t('offers.filters.foodLabel'), second: foodValue })}
+            active={filters.foodCategory !== null}
+            onPress={() => {
+              openSheet('food');
+            }}
+          />
+          {/* D-106: the AI assistant (US-36, US-37), a second way to search. */}
+          <Pressable
+            testID="offers-ask-assistant"
+            accessibilityRole="button"
+            accessibilityLabel={t('assistant.open')}
+            onPress={() => {
+              router.push('/assistant');
+            }}
+            style={({ pressed }) => [styles.chip, styles.askChip, pressed && styles.chipPressed]}
+          >
+            <AppText variant="label" color="primary" numberOfLines={1}>
+              {t('assistant.open')}
+            </AppText>
+          </Pressable>
         </View>
       </View>
 
@@ -447,6 +478,39 @@ export function ConsumerHome() {
           </View>
           <View style={styles.sheetButton}>
             <Button label={t('offers.filters.apply')} onPress={applyPickupBy} />
+          </View>
+        </View>
+      </FilterSheet>
+
+      <FilterSheet
+        visible={sheet === 'food'}
+        title={t('offers.filters.foodLabel')}
+        closeLabel={t('offers.filters.done')}
+        onClose={() => {
+          setSheet(null);
+        }}
+      >
+        <OptionList<FoodCategory>
+          testID="offers-food"
+          label={t('offers.filters.foodLabel')}
+          options={FOOD_CATEGORIES.map((value) => ({ value, label: t(`foodCategories.${value}`) }))}
+          selected={foodDraft === null ? [] : [foodDraft]}
+          onToggle={(value) => {
+            setFoodDraft(value);
+          }}
+        />
+        <View style={styles.sheetButtons}>
+          <View style={styles.sheetButton}>
+            <Button
+              variant="secondary"
+              label={t('offers.filters.clearOne')}
+              onPress={() => {
+                clearOne('food');
+              }}
+            />
+          </View>
+          <View style={styles.sheetButton}>
+            <Button label={t('offers.filters.apply')} onPress={applyFood} />
           </View>
         </View>
       </FilterSheet>
@@ -569,29 +633,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.sm,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  rowPressed: {
-    backgroundColor: colors.accent,
-  },
-  thumbnail: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.accent,
-  },
-  rowText: {
-    flex: 1,
-    gap: spacing.xs,
-  },
   emptyFiltered: {
     gap: spacing.sm,
   },
@@ -615,6 +656,9 @@ const styles = StyleSheet.create({
   },
   chipPressed: {
     opacity: 0.8,
+  },
+  askChip: {
+    borderColor: colors.primary,
   },
   sheetButtons: {
     flexDirection: 'row',

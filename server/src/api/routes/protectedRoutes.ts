@@ -7,6 +7,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { decideHandler, listApplicationsHandler } from './admin.js';
 import { logoutHandler } from './auth.js';
 import { createCardTokenHandler } from './mockBank.js';
+import { assistantMessageHandler } from './assistant.js';
 import { nearbyOffersHandler, offerHandler, offerPhotoHandler } from './feed.js';
 import { categoryHoursHandler } from './perishability.js';
 import {
@@ -148,6 +149,8 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   // US-28, US-30 (SDD C-09): consumers reserve without a card and check in. /no-show-standing before /:id.
   // D-99: the pretend bank's card page (stands in for the payment gateway; the card never reaches NoWaste).
   { method: 'post', path: '/mock-bank/tokens', roles: ['consumer'], handler: createCardTokenHandler },
+  // US-36, US-37 (D-106): the AI assistant, typed search and questions.
+  { method: 'post', path: '/assistant/messages', roles: ['consumer'], handler: assistantMessageHandler },
   { method: 'post', path: '/reservations', roles: ['consumer'], handler: reserveHandler },
   // FR-RES-08 (D-94): the customer's active or past reservations.
   { method: 'get', path: '/reservations', roles: ['consumer'], handler: myReservationsHandler },

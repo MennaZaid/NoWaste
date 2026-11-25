@@ -503,7 +503,7 @@ function validateOfferFilters(input, now) {
   const pickupBy = input.pickupBy === undefined ? null : parseTime(input.pickupBy);
   if (input.pickupBy !== undefined && (pickupBy === null || pickupBy < now.getTime()))
     fields.push('pickupBy');
-  // D-106: one food category, so the map can find what the assistant finds ("bread near me").
+  // D-117: one food category, so the map can find what the assistant finds ("bread near me").
   const foodCategory = input.foodCategory === undefined ? null : input.foodCategory;
   if (foodCategory !== null && !FOOD_CATEGORIES.includes(foodCategory)) fields.push('foodCategory');
   if (fields.length > 0) return { ok: false, fields };
@@ -514,7 +514,7 @@ function validateOfferFilters(input, now) {
 }
 
 /**
- * D-106 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
+ * D-117 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
  * row ASSISTANT) is refused.
  */
 function validateAssistantText(text, maxLength) {
@@ -524,7 +524,7 @@ function validateAssistantText(text, maxLength) {
   return { ok: true, value };
 }
 
-/** D-106 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
+/** D-117 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
 const ASSISTANT_OFFER_QUESTIONS = Object.freeze(['pickup_end', 'price', 'bags_left']);
 
 /** A positive number, also when written as text with Arabic-Indic digits ("٥٠"); otherwise null. */
@@ -535,7 +535,7 @@ function positiveNumber(value) {
 }
 
 /**
- * D-106: reads what the language model understood. It never fails: a search keeps only the filter values that are
+ * D-117: reads what the language model understood. It never fails: a search keeps only the filter values that are
  * valid (a wrong value is dropped, so it cannot narrow the search wrongly); a question needs a known topic; anything
  * else is "not_understood". The values are checked again against the settings by the server.
  */
@@ -605,6 +605,37 @@ function pickupStartProblem(start, now, rule) {
   return null;
 }
 
+/**
+ * D-107 (US-45, FR-TGI-08): the iftar and suhoor times the administrator sets. Both are required "HH:MM" times
+ * (Arabic-Indic digits allowed) and must differ. Returns { ok, value: { iftar, suhoor } } or { ok: false, fields }.
+ */
+function validateRamadanTimes(input) {
+  const source = typeof input === 'object' && input !== null ? input : {};
+  const iftar = parseClockTime(source.iftar);
+  const suhoor = parseClockTime(source.suhoor);
+  const fields = [];
+  if (iftar === null) fields.push('iftar');
+  if (suhoor === null) fields.push('suhoor');
+  if (iftar !== null && suhoor !== null && iftar === suhoor) fields.push('suhoor');
+  return fields.length > 0 ? { ok: false, fields } : { ok: true, value: { iftar, suhoor } };
+}
+
+/**
+ * D-107 (US-45, FR-TGI-08): which Ramadan meal a pickup window comes before. A window is highlighted when it overlaps
+ * the leadMinutes before the next iftar (or suhoor); iftar wins when both apply. Times are ISO strings or Dates.
+ * Returns 'iftar', 'suhoor' or null.
+ */
+function ramadanHighlight(pickupStart, pickupEnd, moments, leadMinutes) {
+  const start = new Date(pickupStart).getTime();
+  const end = new Date(pickupEnd).getTime();
+  const lead = leadMinutes * 60000;
+  for (const meal of ['iftar', 'suhoor']) {
+    const at = new Date(moments[meal + 'At']).getTime();
+    if (Number.isFinite(at) && start < at && end > at - lead) return meal;
+  }
+  return null;
+}
+
 module.exports = {
   PASSWORD_RULES,
   LANGUAGES,
@@ -643,4 +674,6 @@ module.exports = {
   validateAssistantText,
   ASSISTANT_OFFER_QUESTIONS,
   readAssistantIntent,
+  validateRamadanTimes,
+  ramadanHighlight,
 };

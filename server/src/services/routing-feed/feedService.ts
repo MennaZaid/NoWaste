@@ -109,7 +109,7 @@ function numberParam(value: unknown): number | undefined {
  * GET /listings/nearby?latitude&longitude&radiusKm (FR-RES-01). Without radiusKm the FR-RES-01 default is used.
  * 400 `{"error":"invalid_search","fields":[...]}` for a missing or out-of-range location or distance.
  * D-87: the optional filters `maxPrice` (offers at or below it) and `pickupBy` (offers whose pickup starts by then),
- * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-106: the optional
+ * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-117: the optional
  * `foodCategory` filter (one category); the assistant's search (FR-AST-01) calls this same function.
  */
 export async function nearbyOffers(query: {

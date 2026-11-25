@@ -1,4 +1,4 @@
-// D-106 (US-36, US-37): the words of the assistant's replies, from the i18n texts in the reading language. The server
+// D-117 (US-36, US-37): the words of the assistant's replies, from the i18n texts in the reading language. The server
 // sends only data (offers, times, prices, codes), so every sentence here is fixed text filled in with database values;
 // nothing is worded as "the food is safe" (NFR-05).
 import type { TFunction } from 'i18next';

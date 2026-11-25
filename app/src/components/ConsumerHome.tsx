@@ -9,14 +9,22 @@
 // applies; they work together, stay when the distance changes and can be cleared. The vendor rating filter waits for
 // ratings (a later story). D-88: the distance and the two filters are chips over the map; each chip opens a pop-up sheet
 // with its control, price and time are applied with Apply, and the list starts at about a third of the screen.
-// D-106: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
+// D-117: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
 // AI assistant (US-36, US-37).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FOOD_CATEGORIES, validateOfferFilters, type FoodCategory, type OfferFilters } from '@nowaste/shared';
-import { getNearbyOffers, type Offer, type SearchRadius } from '@/api/client';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  FOOD_CATEGORIES,
+  ramadanHighlight,
+  validateOfferFilters,
+  type FoodCategory,
+  type OfferFilters,
+  type RamadanMeal,
+} from '@nowaste/shared';
+import { getNearbyOffers, getRamadan, type Offer, type RamadanView, type SearchRadius } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
@@ -41,6 +49,9 @@ type Problem = 'unreachable' | 'unexpected';
 const NO_FILTERS: OfferFilters = { maxPrice: null, pickupBy: null, foodCategory: null };
 
 type Sheet = 'distance' | 'price' | 'pickup' | 'food';
+
+// US-45 (D-107): Ramadan mode is remembered on this phone.
+export const RAMADAN_MODE_KEY = 'nowaste.ramadanMode';
 
 /** D-88: one chip over the map; filled when its filter is set. */
 function Chip({
@@ -100,6 +111,45 @@ export function ConsumerHome() {
   const [priceError, setPriceError] = useState(false);
   const [pickupError, setPickupError] = useState(false);
   const [foodDraft, setFoodDraft] = useState<FoodCategory | null>(null);
+  // US-45 (FR-TGI-08, D-107): Ramadan mode and the iftar and suhoor times the administrator set.
+  const [ramadanOn, setRamadanOn] = useState(false);
+  const [ramadan, setRamadan] = useState<RamadanView | null>(null);
+  const [ramadanFailed, setRamadanFailed] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        if ((await AsyncStorage.getItem(RAMADAN_MODE_KEY)) === 'on') setRamadanOn(true);
+      } catch {
+        // Not remembered: Ramadan mode starts off.
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!ramadanOn || token === null) return undefined;
+    let active = true;
+    void getRamadan(token).then((result) => {
+      if (!active) return;
+      setRamadanFailed(result.kind !== 'ok');
+      if (result.kind === 'ok') setRamadan(result.ramadan);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ramadanOn, token]);
+
+  function toggleRamadan() {
+    const next = !ramadanOn;
+    setRamadanOn(next);
+    void AsyncStorage.setItem(RAMADAN_MODE_KEY, next ? 'on' : 'off').catch(() => undefined);
+  }
+
+  /** The meal an offer comes before, when Ramadan mode is on and the times are set. */
+  function highlightOf(offer: Offer): RamadanMeal | null {
+    if (!ramadanOn || ramadan === null || !ramadan.set) return null;
+    return ramadanHighlight(offer.pickupStart, offer.pickupEnd, ramadan, ramadan.leadMinutes);
+  }
 
   const placeAt = useCallback((here: Coordinates | null) => {
     setCenter(here ?? FALLBACK_CENTER);
@@ -227,7 +277,7 @@ export function ConsumerHome() {
     }
   }
 
-  /** D-106: one food category, or none. */
+  /** D-117: one food category, or none. */
   function applyFood() {
     setSheet(null);
     if (foodDraft !== filtersRef.current.foodCategory) {
@@ -313,6 +363,12 @@ export function ConsumerHome() {
             <Button variant="secondary" label={t('offers.tryLocationAgain')} onPress={locate} />
           </Notice>
         ) : null}
+        {ramadanOn && ramadanFailed ? (
+          <Notice testID="ramadan-failed" tone="info" message={t('ramadan.loadFailed')} />
+        ) : null}
+        {ramadanOn && ramadan !== null && !ramadan.set ? (
+          <Notice testID="ramadan-not-set" tone="info" message={t('ramadan.notSet')} />
+        ) : null}
         {/* D-88: one slim row of chips, so the map stays visible. */}
         <View style={styles.chips}>
           {radiusSettings !== null ? (
@@ -342,6 +398,13 @@ export function ConsumerHome() {
             }}
           />
           <Chip
+            testID="offers-chip-ramadan"
+            text={t('ramadan.chip')}
+            accessibilityLabel={t(ramadanOn ? 'ramadan.chipOn' : 'ramadan.chipOff')}
+            active={ramadanOn}
+            onPress={toggleRamadan}
+          />
+          <Chip
             testID="offers-chip-pickup"
             text={filters.pickupBy === null ? t('offers.filters.pickupChip') : pickupValue}
             accessibilityLabel={t('offers.pair', {
@@ -362,7 +425,7 @@ export function ConsumerHome() {
               openSheet('food');
             }}
           />
-          {/* D-106: the AI assistant (US-36, US-37), a second way to search. */}
+          {/* D-117: the AI assistant (US-36, US-37), a second way to search. */}
           <Pressable
             testID="offers-ask-assistant"
             accessibilityRole="button"
@@ -575,6 +638,7 @@ export function ConsumerHome() {
               <OfferRow
                 token={session}
                 offer={item}
+                highlight={highlightOf(item)}
                 onPress={() => {
                   router.push({ pathname: '/offers/[id]', params: { id: item.id } });
                 }}

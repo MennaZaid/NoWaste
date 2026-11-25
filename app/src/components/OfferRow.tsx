@@ -1,7 +1,9 @@
-// One offer as a row: photo, name and price (D-65). Used by the consumer map's list and by the AI assistant (D-106),
-// so the assistant shows offers exactly like the map. Tapping it opens the product page.
+// One offer as a row: photo, name and price (D-65). Used by the consumer map's list and by the AI assistant (D-117),
+// so the assistant shows offers exactly like the map. Tapping it opens the product page. In Ramadan mode the map marks
+// an offer "Before iftar" or "Before suhoor" (US-45, D-107).
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { RamadanMeal } from '@nowaste/shared';
 import type { Offer } from '@/api/client';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { listingText } from '@/listings/listingText';
@@ -15,6 +17,7 @@ export function OfferRow({
   onPress,
   testID,
   accessibilityHint,
+  highlight = null,
 }: {
   token: string;
   offer: Offer;
@@ -23,6 +26,8 @@ export function OfferRow({
   testID?: string;
   /** Default "Opens the offer". */
   accessibilityHint?: string;
+  /** US-45: the meal this offer comes before, in Ramadan mode. */
+  highlight?: RamadanMeal | null;
 }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -32,10 +37,18 @@ export function OfferRow({
     <Pressable
       testID={testID ?? `offer-${offer.id}`}
       accessibilityRole="button"
-      accessibilityLabel={t('offers.pair', { first: name, second: price })}
+      accessibilityLabel={
+        highlight === null
+          ? t('offers.pair', { first: name, second: price })
+          : t('ramadan.rowLabel', { name, price, meal: t(`ramadan.before.${highlight}`) })
+      }
       accessibilityHint={accessibilityHint ?? t('offers.openHint')}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        highlight !== null && styles.rowRamadan,
+        pressed && styles.rowPressed,
+      ]}
     >
       <ListingPhoto
         testID={testID === undefined ? `offer-photo-${offer.id}` : `${testID}-photo`}
@@ -49,6 +62,12 @@ export function OfferRow({
         <AppText color="primary" variant="label">
           {price}
         </AppText>
+        {highlight !== null ? (
+          <AppText testID={`offer-ramadan-${offer.id}`} variant="caption" color="primary">
+            {'☾ '}
+            {t(`ramadan.before.${highlight}`)}
+          </AppText>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -64,6 +83,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+  },
+  // US-45: a highlighted offer has a thicker green border (the label says why; colour is not the only cue).
+  rowRamadan: {
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: colors.accent,
   },
   rowPressed: {
     backgroundColor: colors.accent,

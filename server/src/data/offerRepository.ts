@@ -54,7 +54,7 @@ const OFFER_WHERE = `l.status = 'Active' AND l.listing_type = 'Discounted Surplu
 /**
  * The offers within `radiusMeters` of the consumer: Highly perishable first (FR-RTE-08), then the nearest, and at
  * the same distance the one whose pickup ends sooner (FR-RTE-09). D-87: optionally only offers priced at or below
- * `maxPrice` and whose pickup starts by `pickupBy` (null = no filter); D-106: optionally only one `foodCategory`.
+ * `maxPrice` and whose pickup starts by `pickupBy` (null = no filter); D-117: optionally only one `foodCategory`.
  */
 export async function findOffersNear(
   point: { latitude: number; longitude: number },

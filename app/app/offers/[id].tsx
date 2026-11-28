@@ -218,47 +218,6 @@ export default function OfferScreen() {
               entry={waitEntry}
               onChange={setWaitEntry}
             />
-            {/* D-99 (US-27): pay by card; the bag is held for the whole pickup time. */}
-            <Button
-              testID="offer-pay-card"
-              label={t('offers.payByCard')}
-              onPress={() => {
-                router.push({
-                  pathname: '/pay/[id]',
-                  params:
-                    waitEntry?.status === 'Offered'
-                      ? { id: offer.id, entry: waitEntry.id }
-                      : { id: offer.id },
-                });
-              }}
-            />
-            {/* US-43 (FR-TGI-05, D-116): pay for bags and give them to a charity as Zakat. */}
-            <Button
-              testID="offer-zakat"
-              variant="secondary"
-              label={t('zakat.donate')}
-              onPress={() => {
-                router.push({ pathname: '/zakat/new/[id]', params: { id: offer.id } });
-              }}
-            />
-            <AppText variant="label" color="textMuted">
-              {t('offers.orReserve')}
-            </AppText>
-            {slotOptions.length > 0 ? (
-              // D-98: the slot is chosen from a drop-down list.
-              <SelectField
-                testID="offer-slots"
-                label={t('offers.slotTitle')}
-                placeholder={t('offers.slotTitle')}
-                options={slotOptions}
-                value={slot}
-                onChange={(value) => {
-                  chooseSlot(slots.indexOf(value));
-                }}
-              />
-            ) : (
-              <Notice testID="offer-no-slots" tone="info" message={t('offers.noSlots')} />
-            )}
             {reserveProblem !== null ? (
               <Notice
                 testID="offer-reserve-problem"
@@ -268,15 +227,61 @@ export default function OfferScreen() {
                 }
               />
             ) : null}
-            <Button
-              testID="offer-reserve"
-              label={t('offers.reserve')}
-              busy={reserving}
-              disabled={slot === null}
-              onPress={() => {
-                void reserve();
-              }}
-            />
+            {/* D-122: with no bag left, only the waitlist; a bag set aside for this consumer can be reserved. */}
+            {offer.bagsAvailable > 0 || waitEntry?.status === 'Offered' ? (
+              <>
+                {/* D-99 (US-27): pay by card; the bag is held for the whole pickup time. */}
+                <Button
+                  testID="offer-pay-card"
+                  label={t('offers.payByCard')}
+                  onPress={() => {
+                    router.push({
+                      pathname: '/pay/[id]',
+                      params:
+                        waitEntry?.status === 'Offered'
+                          ? { id: offer.id, entry: waitEntry.id }
+                          : { id: offer.id },
+                    });
+                  }}
+                />
+                {/* US-43 (FR-TGI-05, D-116): pay for bags and give them to a charity as Zakat. */}
+                <Button
+                  testID="offer-zakat"
+                  variant="secondary"
+                  label={t('zakat.donate')}
+                  onPress={() => {
+                    router.push({ pathname: '/zakat/new/[id]', params: { id: offer.id } });
+                  }}
+                />
+                <AppText variant="label" color="textMuted">
+                  {t('offers.orReserve')}
+                </AppText>
+                {slotOptions.length > 0 ? (
+                  // D-98: the slot is chosen from a drop-down list.
+                  <SelectField
+                    testID="offer-slots"
+                    label={t('offers.slotTitle')}
+                    placeholder={t('offers.slotTitle')}
+                    options={slotOptions}
+                    value={slot}
+                    onChange={(value) => {
+                      chooseSlot(slots.indexOf(value));
+                    }}
+                  />
+                ) : (
+                  <Notice testID="offer-no-slots" tone="info" message={t('offers.noSlots')} />
+                )}
+                <Button
+                  testID="offer-reserve"
+                  label={t('offers.reserve')}
+                  busy={reserving}
+                  disabled={slot === null}
+                  onPress={() => {
+                    void reserve();
+                  }}
+                />
+              </>
+            ) : null}
           </>
         )}
       </View>

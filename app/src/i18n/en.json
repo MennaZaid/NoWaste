@@ -509,7 +509,8 @@
     "slotRange": "{{start}} – {{end}}",
     "noSlots": "No pickup times are left for this offer.",
     "payByCard": "Pay by card",
-    "orReserve": "Or reserve without a card"
+    "orReserve": "Or reserve without a card",
+    "soldOutLabel": "Sold out"
   },
   "aiDraft": {
     "fill": "Fill in with AI draft",

@@ -192,6 +192,20 @@ describe('FR-RES-06 the waitlist on the offer page', () => {
     expect(await screen.findByText('You are number 2 on the waitlist.')).toBeOnTheScreen();
   });
 
+  test('FR-RES-06 D-122 a sold-out offer is on the home list marked Sold out', async () => {
+    await renderApp('/home');
+
+    expect(await screen.findByTestId('offer-sold-out-l1')).toHaveTextContent(en.offers.soldOutLabel);
+  });
+
+  test('FR-RES-06 D-122 on a sold-out offer the waitlist replaces the reserve and pay buttons', async () => {
+    await openOffer();
+
+    expect(await screen.findByRole('button', { name: en.waitlist.join })).toBeOnTheScreen();
+    expect(screen.queryByTestId('offer-reserve')).toBeNull();
+    expect(screen.queryByTestId('offer-pay-card')).toBeNull();
+  });
+
   test('FR-RES-06 an offer with bags left does not offer the waitlist', async () => {
     mocked.offer.mockResolvedValue({ kind: 'ok', offer: { ...OFFER, bagsAvailable: 2 } });
     await openOffer();

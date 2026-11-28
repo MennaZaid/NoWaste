@@ -28,19 +28,24 @@ function factsData(facts: ListingFacts): Record<string, string> {
   };
 }
 
-async function send(userId: string, kind: PushKind, data: Record<string, string>): Promise<void> {
+async function send(
+  userId: string,
+  kind: PushKind,
+  data: Record<string, string>,
+  at: Date = clock.now(),
+): Promise<void> {
   try {
-    await insertNotification(userId, kind, data, clock.now());
+    await insertNotification(userId, kind, data, at);
     await getPush().send(userId, { kind, data });
   } catch (error) {
     console.error(`notification: ${kind} failed`, error instanceof Error ? error.message : 'unknown');
   }
 }
 
-async function aboutReservation(reservationId: string, kind: PushKind): Promise<void> {
+async function aboutReservation(reservationId: string, kind: PushKind, at?: Date): Promise<void> {
   const facts = await findReservationFacts(reservationId).catch(() => undefined);
   if (facts === undefined) return;
-  await send(facts.consumerId, kind, { reservationId, ...factsData(facts) });
+  await send(facts.consumerId, kind, { reservationId, ...factsData(facts) }, at);
 }
 
 /** FR-RES-11: a no-card hold was made, or a card payment approved. */
@@ -69,7 +74,8 @@ export async function notifyWaitlistOffer(
 /** Worker job (FR-RES-11, SDD 5.5 "Pickup window opens"): tells each consumer once that their bag is ready. */
 export async function makeWindowOpenNotifications(now: Date = clock.now()): Promise<number> {
   const due = await takeWindowOpenDue(now);
-  for (const id of due) await aboutReservation(id, 'window_open');
+  // Stamped with the job's time, so it always comes after the confirmation (CI found the tie, 2026-11-28).
+  for (const id of due) await aboutReservation(id, 'window_open', now);
   return due.length;
 }
 

@@ -131,14 +131,14 @@ describe('FR-RES-11 the consumer is notified in the app', () => {
     const who = await consumer();
     await holdBag(who); // slot and pickup start at(10)
 
+    // The clock stays at NOW: the notification must carry the job's own time, not the clock's.
     expect(await makeWindowOpenNotifications(new Date(at(9)))).toBe(0);
     expect(await makeWindowOpenNotifications(new Date(at(10)))).toBe(1);
     expect(await makeWindowOpenNotifications(new Date(at(11)))).toBe(0);
 
-    expect((await notesOf(who)).notifications.map((n) => n.kind)).toEqual([
-      'window_open',
-      'reservation_confirmed',
-    ]);
+    const notes = (await notesOf(who)).notifications;
+    expect(notes.map((n) => n.kind)).toEqual(['window_open', 'reservation_confirmed']);
+    expect(notes[0]?.createdAt).toBe(at(10));
   });
 
   test('FR-RES-11 a cancelled reservation gets no "bag ready" notification', async () => {

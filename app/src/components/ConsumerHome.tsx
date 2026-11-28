@@ -95,9 +95,11 @@ function OfferRow({
       testID={`offer-${offer.id}`}
       accessibilityRole="button"
       accessibilityLabel={
-        highlight === null
-          ? t('offers.pair', { first: name, second: price })
-          : t('ramadan.rowLabel', { name, price, meal: t(`ramadan.before.${highlight}`) })
+        offer.bagsAvailable === 0
+          ? t('offers.pair', { first: name, second: t('offers.soldOutLabel') })
+          : highlight === null
+            ? t('offers.pair', { first: name, second: price })
+            : t('ramadan.rowLabel', { name, price, meal: t(`ramadan.before.${highlight}`) })
       }
       accessibilityHint={t('offers.openHint')}
       onPress={onPress}
@@ -119,6 +121,12 @@ function OfferRow({
         <AppText color="primary" variant="label">
           {price}
         </AppText>
+        {/* D-122 (US-29): a sold-out offer stays on the list, so the consumer can join its waitlist. */}
+        {offer.bagsAvailable === 0 ? (
+          <AppText testID={`offer-sold-out-${offer.id}`} variant="caption" color="error">
+            {t('offers.soldOutLabel')}
+          </AppText>
+        ) : null}
         {highlight !== null ? (
           <AppText testID={`offer-ramadan-${offer.id}`} variant="caption" color="primary">
             {'☾ '}

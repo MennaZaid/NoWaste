@@ -387,3 +387,10 @@ on full listings, NFR-05c with an expiry), the moved pickup pin (FR-LST-01) and 
 | FR-RES-11 | US-34 | Server: no-card hold confirmed; card confirmed after approval; declined card gives none; released when the hold ran out; waitlist offer with the time; window open once; cancelled reservation gets none. App: texts in the app language, newest first; waitlist offer opens the offer; reservation notification opens the reservation | AT-US34-01 to AT-US34-04 | Built (in-app; push off, D-118), phone Not Tested |
 | IF-SW-06 | US-34 | Server: read clears the unread count; only one's own. App: bell with the count; opening marks read; empty list | AT-US34-01 | Built |
 | NFR-06, NFR-05a | US-34 | App: Arabic name and text; no text says the food is safe | – | Built |
+
+| Requirement | Story | Tests | Status |
+| ----------- | ----- | ----- | ------ |
+| FR-RES-06 (D-122) | US-29 | Server: `FR-RES-06 D-122 a sold-out offer is still shown, after the others, with no bags left`, `... opens, so the consumer can join the waitlist` (nearby.test.ts); `FR-RES-03 D-122 ...` (reservations.test.ts). App: `FR-RES-06 D-122 a sold-out offer is on the home list marked Sold out`, `... the waitlist replaces the reserve and pay buttons` | Built |
+| FR-RTE-11 (D-123) | US-23 | Server: `FR-RTE-11 D-123 a pickup window no longer than the BR-10 time is left to consumers` | Built |
+| FR-RES-11 | US-34 | Server: the window-open notification carries the job time (notifications.test.ts) | Built |
+

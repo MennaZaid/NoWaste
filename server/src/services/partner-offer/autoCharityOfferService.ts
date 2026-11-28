@@ -42,6 +42,9 @@ export async function makeAutomaticCharityOffers(now: Date = clock.now()): Promi
   const radius = await radiusMeters();
   let made = 0;
   for (const listing of await findAutoOfferCandidates(now)) {
+    // D-123: a window no longer than the BR-10 time stays with consumers (otherwise it would go to charities at
+    // its start and consumers would never get it).
+    if (listing.pickupEnd.getTime() - listing.pickupStart.getTime() <= minutes * 60_000) continue;
     if (!automaticOfferDue(listing.pickupStart, listing.pickupEnd, minutes, now)) continue;
     if ((await findPartnerReach(listing.id, 'charity', radius)).partners === 0) continue;
     if (await moveUnreservedBagsToDonation(listing.id, now)) made += 1;

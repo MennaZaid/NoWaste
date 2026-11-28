@@ -1737,6 +1737,20 @@ export async function recordLandfill(
 ): Promise<ListingAnswer<{ kind: 'ok'; record: LandfillRecord } | { kind: 'refused'; reason: string }>> {
   const result = await protectedCall(
     `/listings/${encodeURIComponent(id)}/landfill`,
+    { method: 'POST' },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  if (notApproved(result)) return { kind: 'notApproved' };
+  const data = result.data;
+  if (result.status === 201 && data !== null && typeof data.bags === 'number') {
+    return { kind: 'ok', record: data as unknown as LandfillRecord };
+  }
+  if (result.status === 409 && typeof data?.error === 'string')
+    return { kind: 'refused', reason: data.error };
+  return { kind: 'unexpected' };
+}
+
 // US-29 Waitlist (FR-RES-06, D-117 to D-119) and US-35 Cancellation (FR-RES-12, FR-RES-13, D-120).
 
 export interface WaitlistEntry {
@@ -1825,14 +1839,6 @@ export async function cancelReservation(
     token,
   );
   if (result.kind !== 'response') return result;
-  if (notApproved(result)) return { kind: 'notApproved' };
-  const data = result.data;
-  if (result.status === 201 && data !== null && typeof data.bags === 'number') {
-    return { kind: 'ok', record: data as unknown as LandfillRecord };
-  }
-  if (result.status === 409 && typeof data?.error === 'string')
-    return { kind: 'refused', reason: data.error };
-  return { kind: 'unexpected' };
   if (result.status === 409) return { kind: 'notCancellable' };
   if (result.status === 502) return { kind: 'refundFailed' };
   if (result.status === 404) return { kind: 'notFound' };

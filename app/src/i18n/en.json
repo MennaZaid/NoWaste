@@ -806,6 +806,7 @@
     "landfill": "Bags sent to landfill",
     "co2Note": "CO2 avoided is an estimate: {{kg}} kg for each rescued bag.",
     "loadFailed": "Could not load the impact numbers. Check your connection and try again."
+  },
   "waitlist": {
     "join": "Join the waitlist",
     "joining": "Joining…",

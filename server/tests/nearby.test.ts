@@ -156,11 +156,9 @@ describe('FR-RES-01 the distance comes from the settings table', () => {
 });
 
 describe('FR-RES-01 only food a consumer can buy now is shown', () => {
-  test('FR-RES-01 a Draft, a sold-out listing and one whose pickup has ended are not shown', async () => {
+  test('FR-RES-01 a Draft and a listing whose pickup has ended are not shown', async () => {
     const shown = await offerAt(0);
     await offerAt(1, { publish: false });
-    const soldOut = await offerAt(2);
-    await setBagsAvailable(soldOut.id, 0);
     const ended = await offerAt(3, { overrides: { pickupStart: at(5) } });
 
     // Cooked meals at room temperature are picked up by start + 2 h: at(125) for `ended`, at(130) for the others.
@@ -168,6 +166,29 @@ describe('FR-RES-01 only food a consumer can buy now is shown', () => {
 
     expect(idsOf((await nearby()).body)).toEqual([shown.id]);
     expect(ended.id).not.toBe(shown.id);
+  });
+
+  test('FR-RES-06 D-122 a sold-out offer is still shown, after the others, with no bags left', async () => {
+    const soldOut = await offerAt(0);
+    await setBagsAvailable(soldOut.id, 0);
+    const open = await offerAt(2);
+
+    const offers = (await nearby()).body as { offers: (Offer & { bagsAvailable: number })[] };
+
+    expect(offers.offers.map((o) => o.id)).toEqual([open.id, soldOut.id]);
+    expect(offers.offers[1]?.bagsAvailable).toBe(0);
+  });
+
+  test('FR-RES-06 D-122 a sold-out offer opens, so the consumer can join the waitlist', async () => {
+    const soldOut = await offerAt(0);
+    await setBagsAvailable(soldOut.id, 0);
+
+    const response = await request(app)
+      .get(`/listings/nearby/${soldOut.id}`)
+      .set('Authorization', `Bearer ${consumer}`);
+
+    expect(response.status).toBe(200);
+    expect((response.body as { bagsAvailable: number }).bagsAvailable).toBe(0);
   });
 
   test('FR-RES-01 the listings of a vendor who is no longer Approved are not shown', async () => {

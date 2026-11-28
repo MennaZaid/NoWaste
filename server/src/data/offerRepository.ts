@@ -48,8 +48,10 @@ const OFFER_FROM = `FROM listings l
   LEFT JOIN vendor_branches b ON b.id = l.branch_id`;
 
 // What a consumer may buy now ($1 = the time now).
-const OFFER_WHERE = `l.status = 'Active' AND l.listing_type = 'Discounted Surplus Bag' AND NOT l.unfit_for_people
-  AND l.bags_available > 0 AND l.pickup_end > $1 AND u.status = 'Approved'`;
+// D-122 (US-29, SRS 4.4 "Sold out"): a Fully reserved offer is shown too (bagsAvailable 0), so the consumer can join
+// its waitlist; it comes after the offers that still have bags.
+const OFFER_WHERE = `l.status IN ('Active', 'Fully reserved') AND l.listing_type = 'Discounted Surplus Bag'
+  AND NOT l.unfit_for_people AND l.pickup_end > $1 AND u.status = 'Approved'`;
 
 /**
  * The offers within `radiusMeters` of the consumer: Highly perishable first (FR-RTE-08), then the nearest, and at
@@ -69,7 +71,8 @@ export async function findOffersNear(
      WHERE ${OFFER_WHERE} AND ST_DWithin(l.location, here.g, $4)
        AND ($5::numeric IS NULL OR l.price <= $5::numeric)
        AND ($6::timestamptz IS NULL OR l.pickup_start <= $6::timestamptz)
-     ORDER BY (l.perishability_category = 'Highly perishable') DESC, "distanceMeters", l.pickup_end, l.id`,
+     ORDER BY (l.bags_available = 0), (l.perishability_category = 'Highly perishable') DESC, "distanceMeters",
+       l.pickup_end, l.id`,
     [now, point.latitude, point.longitude, radiusMeters, filters.maxPrice, filters.pickupBy],
   );
   return result.rows;

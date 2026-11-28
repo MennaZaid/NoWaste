@@ -181,6 +181,20 @@ describe('FR-RTE-11 BR-10 the worker offers unreserved bags to charities', () =>
     expect(await charityOffers(partner.token)).toHaveLength(1);
   });
 
+  test('FR-RTE-11 D-123 a pickup window no longer than the BR-10 time is left to consumers', async () => {
+    await createPartnerAccount(app, 'charity');
+    await optIn(vendor.token, true);
+    const id = await createDraft(app, vendor.token, (m: number) => iso(m), { pickupEnd: iso(70) }); // 60 minutes
+    await readyToPublish(app, vendor.token, id);
+    await post(app, `/listings/${id}/publish`, vendor.token);
+
+    expect(await makeAutomaticCharityOffers(at(10))).toBe(0);
+    expect(await makeAutomaticCharityOffers(at(60))).toBe(0);
+    expect(((await get(app, `/listings/${id}`, vendor.token)).body as { status: string }).status).toBe(
+      'Active',
+    );
+  });
+
   test('FR-RTE-11 after the pickup end nothing is offered', async () => {
     await createPartnerAccount(app, 'charity');
     await optIn(vendor.token, true);

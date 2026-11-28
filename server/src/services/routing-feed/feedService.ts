@@ -53,6 +53,9 @@ export interface OfferView {
   bagsAvailable: number;
   originalValue: number | null;
   price: number;
+  /** US-16 (FR-LST-07, IF-UI-04): the estimated kcal per bag, shown labelled Estimate; null when none. */
+  calorieMin: number | null;
+  calorieMax: number | null;
   pickupStart: string;
   pickupEnd: string;
   // D-73: no perishability category for customers; the pickup window says when to come.
@@ -83,6 +86,8 @@ function toView(offer: OfferRecord): OfferView {
     bagsAvailable: offer.bagsAvailable,
     originalValue: offer.originalValue,
     price: offer.price,
+    calorieMin: offer.calorieMin,
+    calorieMax: offer.calorieMax,
     pickupStart: offer.pickupStart.toISOString(),
     pickupEnd: offer.pickupEnd.toISOString(),
     distanceMeters: offer.distanceMeters === null ? null : Math.round(offer.distanceMeters),
@@ -109,7 +114,7 @@ function numberParam(value: unknown): number | undefined {
  * GET /listings/nearby?latitude&longitude&radiusKm (FR-RES-01). Without radiusKm the FR-RES-01 default is used.
  * 400 `{"error":"invalid_search","fields":[...]}` for a missing or out-of-range location or distance.
  * D-87: the optional filters `maxPrice` (offers at or below it) and `pickupBy` (offers whose pickup starts by then),
- * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-117: the optional
+ * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-124: the optional
  * `foodCategory` filter (one category); the assistant's search (FR-AST-01) calls this same function.
  */
 export async function nearbyOffers(query: {

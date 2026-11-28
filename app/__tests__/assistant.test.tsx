@@ -1,4 +1,4 @@
-// D-117 the AI assistant on the app (US-36 FR-AST-01, US-37 FR-AST-02, E-AST-01, E-AST-02, NFR-06) and the food-type
+// D-124 the AI assistant on the app (US-36 FR-AST-01, US-37 FR-AST-02, E-AST-01, E-AST-02, NFR-06) and the food-type
 // filter on the map (FR-RES-01). The consumer types or taps an example; the server's data is worded from the i18n texts;
 // results are the same offer rows as the map; read aloud speaks only the summary with the phone's voice when switched
 // on. The API, the location and expo-speech are mocked.
@@ -29,6 +29,9 @@ jest.mock('@/api/client', () => ({
   askAssistant: jest.fn(),
   getNoShowStanding: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
   downloadListingPhoto: jest.fn().mockResolvedValue(null),
+  // D-121 / D-117 (Menna, US-34, US-29): the consumer home now shows the bell and the waitlist banner.
+  getNotifications: jest.fn().mockResolvedValue({ kind: 'ok', notifications: [], unreadCount: 0 }),
+  getMyWaitlist: jest.fn().mockResolvedValue({ kind: 'ok', entries: [] }),
 }));
 
 jest.mock('expo-location', () => ({
@@ -139,8 +142,8 @@ async function type(words: string) {
 
 const lastAsk = () => mocked.ask.mock.calls.at(-1)?.[1];
 
-describe('FR-AST-01 D-117 typed search', () => {
-  test('FR-AST-01 D-117 the map has an "Ask the assistant" button that opens the assistant with examples', async () => {
+describe('FR-AST-01 D-124 typed search', () => {
+  test('FR-AST-01 D-124 the map has an "Ask the assistant" button that opens the assistant with examples', async () => {
     const app = await renderApp('/home');
     await screen.findByTestId('home-consumer');
 
@@ -153,7 +156,7 @@ describe('FR-AST-01 D-117 typed search', () => {
     expect(screen.getByRole('button', { name: 'What is my pickup code?' })).toBeOnTheScreen();
   });
 
-  test('FR-AST-01 D-117 an example sends its words with the location, and the results are offer rows with what was understood', async () => {
+  test('FR-AST-01 D-124 an example sends its words with the location, and the results are offer rows with what was understood', async () => {
     const app = await openAssistant();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Food under 50 pounds' }));
@@ -171,7 +174,7 @@ describe('FR-AST-01 D-117 typed search', () => {
     });
   });
 
-  test('FR-AST-01 D-117 typed words are sent trimmed; empty text is not sent', async () => {
+  test('FR-AST-01 D-124 typed words are sent trimmed; empty text is not sent', async () => {
     await openAssistant();
 
     await type('   ');
@@ -183,7 +186,7 @@ describe('FR-AST-01 D-117 typed search', () => {
     expect(await screen.findByText('bread near me')).toBeOnTheScreen();
   });
 
-  test('FR-AST-01 D-117 no offers found says so', async () => {
+  test('FR-AST-01 D-124 no offers found says so', async () => {
     mocked.ask.mockResolvedValue(reply({ ...RESULTS, offers: [] } as AssistantReply));
     await openAssistant();
 
@@ -194,7 +197,7 @@ describe('FR-AST-01 D-117 typed search', () => {
     ).toBeOnTheScreen();
   });
 
-  test('FR-AST-01 D-117 a request that is not understood asks to say it another way', async () => {
+  test('FR-AST-01 D-124 a request that is not understood asks to say it another way', async () => {
     mocked.ask.mockResolvedValue(reply({ kind: 'not_understood' }));
     await openAssistant();
 
@@ -205,7 +208,7 @@ describe('FR-AST-01 D-117 typed search', () => {
     ).toBeOnTheScreen();
   });
 
-  test('E-AST-02 D-117 when the assistant is unavailable it says so and opens the map', async () => {
+  test('E-AST-02 D-124 when the assistant is unavailable it says so and opens the map', async () => {
     mocked.ask.mockResolvedValue({ kind: 'unavailable' });
     const app = await openAssistant();
 
@@ -222,8 +225,8 @@ describe('FR-AST-01 D-117 typed search', () => {
   });
 });
 
-describe('FR-AST-02 D-117 questions about the offers shown and my reservations', () => {
-  test('FR-AST-02 D-117 a question after a search sends the offers shown and words the answer', async () => {
+describe('FR-AST-02 D-124 questions about the offers shown and my reservations', () => {
+  test('FR-AST-02 D-124 a question after a search sends the offers shown and words the answer', async () => {
     await openAssistant();
     await type('bread under 50');
     await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.');
@@ -235,7 +238,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(await screen.findByText('Cake: bags left: 1.')).toBeOnTheScreen();
   });
 
-  test('E-AST-01 D-117 when several offers could be meant, tapping one asks about that one', async () => {
+  test('E-AST-01 D-124 when several offers could be meant, tapping one asks about that one', async () => {
     await openAssistant();
     await type('bread under 50');
     await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.');
@@ -251,7 +254,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(await screen.findByText('Cake: 45 EGP per bag.')).toBeOnTheScreen();
   });
 
-  test('FR-AST-02 D-117 "my pickup code" shows the code, or when it will appear', async () => {
+  test('FR-AST-02 D-124 "my pickup code" shows the code, or when it will appear', async () => {
     const listing = {
       id: 'o1',
       nameAr: null,
@@ -291,7 +294,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     ).toBeOnTheScreen();
   });
 
-  test('FR-AST-02 D-117 a question before any search asks to search first', async () => {
+  test('FR-AST-02 D-124 a question before any search asks to search first', async () => {
     mocked.ask.mockResolvedValue(reply({ kind: 'needs_offer' }));
     await openAssistant();
 
@@ -303,8 +306,8 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
   });
 });
 
-describe('FR-AST-02 D-117 read aloud when the consumer chooses', () => {
-  test('FR-AST-02 D-117 answers are not read aloud until the switch is on', async () => {
+describe('FR-AST-02 D-124 read aloud when the consumer chooses', () => {
+  test('FR-AST-02 D-124 answers are not read aloud until the switch is on', async () => {
     await openAssistant();
 
     await type('bread');
@@ -314,7 +317,7 @@ describe('FR-AST-02 D-117 read aloud when the consumer chooses', () => {
     expect(mocked.speak).not.toHaveBeenCalled();
   });
 
-  test('FR-AST-02 D-117 with the switch on, only the summary is spoken, in English; the choice is saved', async () => {
+  test('FR-AST-02 D-124 with the switch on, only the summary is spoken, in English; the choice is saved', async () => {
     await openAssistant();
 
     await fireEvent(screen.getByLabelText('Read answers aloud'), 'valueChange', true);
@@ -330,8 +333,8 @@ describe('FR-AST-02 D-117 read aloud when the consumer chooses', () => {
   });
 });
 
-describe('NFR-06 D-117 the assistant in Arabic', () => {
-  test('NFR-06 D-117 Arabic examples, an Arabic answer read in Arabic, right-to-left', async () => {
+describe('NFR-06 D-124 the assistant in Arabic', () => {
+  test('NFR-06 D-124 Arabic examples, an Arabic answer read in Arabic, right-to-left', async () => {
     await AsyncStorage.setItem('nowaste.language', 'ar');
     await AsyncStorage.setItem('nowaste.readAloud', 'on');
     signedIn('ar');
@@ -352,8 +355,8 @@ describe('NFR-06 D-117 the assistant in Arabic', () => {
   });
 });
 
-describe('FR-RES-01 D-117 the food type filter on the map', () => {
-  test('FR-RES-01 D-117 choosing a food type and Apply loads only that type', async () => {
+describe('FR-RES-01 D-124 the food type filter on the map', () => {
+  test('FR-RES-01 D-124 choosing a food type and Apply loads only that type', async () => {
     await renderApp('/home');
     await screen.findByTestId('home-consumer');
     await screen.findByTestId('offer-o1');

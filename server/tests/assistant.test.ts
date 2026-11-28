@@ -1,8 +1,8 @@
-// D-117 AI assistant, typed search and questions (US-36 FR-AST-01, US-37 FR-AST-02, E-AST-01, E-AST-02, NFR-11a).
+// D-124 AI assistant, typed search and questions (US-36 FR-AST-01, US-37 FR-AST-02, E-AST-01, E-AST-02, NFR-11a).
 // The language model only turns the consumer's words into a small "intent"; the server checks it with the shared rules
 // and answers from the database through the same services as the screens, so the results equal the map search. The
 // model is replaced by a fake (setLlm), so no key or network is needed. Runs against nowaste_test.
-// Also: the food-type filter of the map search (FR-RES-01, D-117), which the assistant's search needs.
+// Also: the food-type filter of the map search (FR-RES-01, D-124), which the assistant's search needs.
 import request from 'supertest';
 import { readAssistantIntent, validateAssistantText, validateOfferFilters } from '@nowaste/shared';
 import { createGroqLlm } from '../src/adapters/llm/groqLlm.js';
@@ -74,8 +74,8 @@ const ask = (body: Record<string, unknown>) =>
 
 const idsOf = (body: unknown) => ((body as { offers?: { id: string }[] }).offers ?? []).map((o) => o.id);
 
-describe('D-117 shared rules for the assistant', () => {
-  test('FR-AST-01 D-117 a search intent keeps only the values that are valid', () => {
+describe('D-124 shared rules for the assistant', () => {
+  test('FR-AST-01 D-124 a search intent keeps only the values that are valid', () => {
     expect(
       readAssistantIntent({
         intent: 'search',
@@ -102,7 +102,7 @@ describe('D-117 shared rules for the assistant', () => {
     });
   });
 
-  test('FR-AST-02 D-117 a question about an offer keeps a known topic and a list number', () => {
+  test('FR-AST-02 D-124 a question about an offer keeps a known topic and a list number', () => {
     expect(readAssistantIntent({ intent: 'offer_question', about: 'pickup_end', which: 2 })).toEqual({
       intent: 'offer_question',
       about: 'pickup_end',
@@ -118,21 +118,21 @@ describe('D-117 shared rules for the assistant', () => {
     });
   });
 
-  test('FR-AST-02 D-117 my reservation, and anything else is not understood', () => {
+  test('FR-AST-02 D-124 my reservation, and anything else is not understood', () => {
     expect(readAssistantIntent({ intent: 'my_reservation' })).toEqual({ intent: 'my_reservation' });
     for (const raw of [null, 'search', [], { intent: 'order_pizza' }, { intent: 'not_understood' }]) {
       expect(readAssistantIntent(raw)).toEqual({ intent: 'not_understood' });
     }
   });
 
-  test('FR-AST-01 D-117 the typed text must not be empty or longer than the limit', () => {
+  test('FR-AST-01 D-124 the typed text must not be empty or longer than the limit', () => {
     expect(validateAssistantText('  bread near me  ', 200)).toEqual({ ok: true, value: 'bread near me' });
     expect(validateAssistantText('   ', 200)).toEqual({ ok: false });
     expect(validateAssistantText('x'.repeat(201), 200)).toEqual({ ok: false });
     expect(validateAssistantText(42, 200)).toEqual({ ok: false });
   });
 
-  test('FR-RES-01 D-117 the map filters accept a known food category', () => {
+  test('FR-RES-01 D-124 the map filters accept a known food category', () => {
     const now = new Date();
     expect(validateOfferFilters({ foodCategory: 'cooked_meals' }, now)).toEqual({
       ok: true,
@@ -145,7 +145,7 @@ describe('D-117 shared rules for the assistant', () => {
   });
 });
 
-describe('FR-AST-01 D-117 the Groq language model behind ILLM', () => {
+describe('FR-AST-01 D-124 the Groq language model behind ILLM', () => {
   function fakeFetch(status: number, content: unknown) {
     return jest.fn((_url: string, _init: RequestInit) =>
       Promise.resolve(
@@ -157,7 +157,7 @@ describe('FR-AST-01 D-117 the Groq language model behind ILLM', () => {
     );
   }
 
-  test('FR-AST-01 D-117 sends the words with the key and model and returns the JSON answer', async () => {
+  test('FR-AST-01 D-124 sends the words with the key and model and returns the JSON answer', async () => {
     const fetchFn = fakeFetch(200, JSON.stringify({ intent: 'search', maxPrice: 50 }));
     const llm = createGroqLlm({ apiKey: 'test-key', model: 'test-model', fetchFn });
 
@@ -177,7 +177,7 @@ describe('FR-AST-01 D-117 the Groq language model behind ILLM', () => {
     expect(body.messages.at(-1)?.content).toBe('عيش قريب مني بأقل من ٥٠ جنيه');
   });
 
-  test('E-AST-02 D-117 an error answer or text that is not JSON rejects', async () => {
+  test('E-AST-02 D-124 an error answer or text that is not JSON rejects', async () => {
     await expect(
       createGroqLlm({ apiKey: 'k', model: 'm', fetchFn: fakeFetch(429, '') }).interpret({ text: 'x' }),
     ).rejects.toThrow();
@@ -187,8 +187,8 @@ describe('FR-AST-01 D-117 the Groq language model behind ILLM', () => {
   });
 });
 
-describe('FR-RES-01 D-117 the map search filters by food type', () => {
-  test('FR-RES-01 D-117 only offers of the chosen food category are found', async () => {
+describe('FR-RES-01 D-124 the map search filters by food type', () => {
+  test('FR-RES-01 D-124 only offers of the chosen food category are found', async () => {
     const bread = await offer({ foodCategory: 'bread_and_baked_goods', name: 'Baladi bread' });
     await offer({ foodCategory: 'cooked_meals' });
 
@@ -202,7 +202,7 @@ describe('FR-RES-01 D-117 the map search filters by food type', () => {
     expect(idsOf(response.body)).toEqual([bread]);
   });
 
-  test('FR-RES-01 D-117 an unknown food category is refused', async () => {
+  test('FR-RES-01 D-124 an unknown food category is refused', async () => {
     const response = await get(
       app,
       `/listings/nearby?latitude=${String(HERE.latitude)}&longitude=${String(HERE.longitude)}&foodCategory=pizza`,
@@ -214,8 +214,8 @@ describe('FR-RES-01 D-117 the map search filters by food type', () => {
   });
 });
 
-describe('FR-AST-01 D-117 typed search gives the same results as the map', () => {
-  test('FR-AST-01 D-117 "bread under 50" returns what the map returns for the same filters', async () => {
+describe('FR-AST-01 D-124 typed search gives the same results as the map', () => {
+  test('FR-AST-01 D-124 "bread under 50" returns what the map returns for the same filters', async () => {
     const cheapBread = await offer({
       foodCategory: 'bread_and_baked_goods',
       name: 'Baladi bread',
@@ -242,7 +242,7 @@ describe('FR-AST-01 D-117 typed search gives the same results as the map', () =>
     expect(heard).toEqual([{ text: 'bread near me for under 50 pounds' }]);
   });
 
-  test('FR-AST-01 D-117 values the model got wrong are dropped, so the search is not narrowed by them', async () => {
+  test('FR-AST-01 D-124 values the model got wrong are dropped, so the search is not narrowed by them', async () => {
     const first = await offer({ foodCategory: 'cooked_meals' });
     const second = await offer({ foodCategory: 'bread_and_baked_goods', name: 'Baladi bread' });
     modelSays({ intent: 'search', foodCategory: 'pizza', maxPrice: -5, radiusKm: 500 });
@@ -256,7 +256,7 @@ describe('FR-AST-01 D-117 typed search gives the same results as the map', () =>
     expect(idsOf(response.body).sort()).toEqual([first, second].sort());
   });
 
-  test('FR-AST-01 D-117 a distance the consumer says is used when it is within the FR-RES-01 range', async () => {
+  test('FR-AST-01 D-124 a distance the consumer says is used when it is within the FR-RES-01 range', async () => {
     modelSays({ intent: 'search', radiusKm: 3 });
 
     const response = await ask({ text: 'food within 3 km' });
@@ -264,7 +264,7 @@ describe('FR-AST-01 D-117 typed search gives the same results as the map', () =>
     expect(response.body).toMatchObject({ kind: 'results', filters: { radiusKm: 3 } });
   });
 
-  test('FR-AST-01 D-117 "pick up by 1 pm" is today at 13:00 Cairo time; a time already passed is dropped', async () => {
+  test('FR-AST-01 D-124 "pick up by 1 pm" is today at 13:00 Cairo time; a time already passed is dropped', async () => {
     // The listing helper starts the pickup at 12:10 Cairo time.
     const id = await offer({ foodCategory: 'cooked_meals' });
     modelSays({ intent: 'search', pickupByTime: '13:00' });
@@ -281,7 +281,7 @@ describe('FR-AST-01 D-117 typed search gives the same results as the map', () =>
     expect(idsOf(passed.body)).toEqual([id]);
   });
 
-  test('NFR-11a D-117 a search through the assistant stores nothing (the words and the location are not kept)', async () => {
+  test('NFR-11a D-124 a search through the assistant stores nothing (the words and the location are not kept)', async () => {
     await offer({ foodCategory: 'cooked_meals' });
     const before = await rowCounts();
     modelSays({ intent: 'search' });
@@ -307,8 +307,8 @@ async function rowCounts(): Promise<Record<string, number>> {
   return counts;
 }
 
-describe('FR-AST-02 D-117 questions about the offers shown and my reservations', () => {
-  test('FR-AST-02 D-117 a question about "the second one" answers from that offer', async () => {
+describe('FR-AST-02 D-124 questions about the offers shown and my reservations', () => {
+  test('FR-AST-02 D-124 a question about "the second one" answers from that offer', async () => {
     const first = await offer({ foodCategory: 'cooked_meals', price: 40 });
     const second = await offer({ foodCategory: 'cooked_meals', name: 'Molokhia', price: 25 });
     modelSays({ intent: 'offer_question', about: 'price', which: 2 });
@@ -319,7 +319,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(response.body).toMatchObject({ kind: 'answer', about: 'price', offer: { id: second, price: 25 } });
   });
 
-  test('FR-AST-02 D-117 with one offer shown, the question is about that offer', async () => {
+  test('FR-AST-02 D-124 with one offer shown, the question is about that offer', async () => {
     const only = await offer({ foodCategory: 'cooked_meals' });
     modelSays({ intent: 'offer_question', about: 'pickup_end' });
 
@@ -332,7 +332,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     });
   });
 
-  test('E-AST-01 D-117 with several offers shown and none named, the consumer is asked to choose', async () => {
+  test('E-AST-01 D-124 with several offers shown and none named, the consumer is asked to choose', async () => {
     const first = await offer({ foodCategory: 'cooked_meals' });
     const second = await offer({ foodCategory: 'cooked_meals', name: 'Molokhia' });
     modelSays({ intent: 'offer_question', about: 'bags_left' });
@@ -343,7 +343,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(idsOf(response.body)).toEqual([first, second]);
   });
 
-  test('FR-AST-02 D-117 a question before any offer was shown asks the consumer to search first', async () => {
+  test('FR-AST-02 D-124 a question before any offer was shown asks the consumer to search first', async () => {
     modelSays({ intent: 'offer_question', about: 'price' });
 
     const response = await ask({ text: 'how much is it?' });
@@ -351,9 +351,10 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(response.body).toEqual({ kind: 'needs_offer' });
   });
 
-  test('FR-AST-02 D-117 an offer that is no longer available says so', async () => {
+  test('FR-AST-02 D-124 an offer that is no longer available says so', async () => {
+    // D-122: a sold-out offer is still shown, so "no longer available" is an offer whose pickup has ended (Closed).
     const id = await offer({ foodCategory: 'cooked_meals' });
-    await setBagsAvailable(id, 0);
+    await getPool().query("UPDATE listings SET status = 'Closed' WHERE id = $1", [id]);
     modelSays({ intent: 'offer_question', about: 'price' });
 
     const response = await ask({ text: 'how much is it?', recentOfferIds: [id] });
@@ -361,7 +362,38 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     expect(response.body).toEqual({ kind: 'offer_gone' });
   });
 
-  test('FR-AST-02 D-117 "my pickup code" returns the consumer\'s active reservations', async () => {
+  test('FR-AST-02 D-124 D-122 a sold-out offer is answered like the map shows it: no bags left', async () => {
+    const id = await offer({ foodCategory: 'cooked_meals' });
+    await setBagsAvailable(id, 0);
+    modelSays({ intent: 'offer_question', about: 'bags_left' });
+
+    const response = await ask({ text: 'how many bags are left?', recentOfferIds: [id] });
+
+    expect(response.body).toMatchObject({
+      kind: 'answer',
+      about: 'bags_left',
+      offer: { id, bagsAvailable: 0 },
+    });
+  });
+
+  test('FR-AST-01 D-124 D-122 a sold-out offer is in the results after the others, as on the map', async () => {
+    const soldOut = await offer({ foodCategory: 'cooked_meals', name: 'Koshari' });
+    const withBags = await offer({ foodCategory: 'cooked_meals', name: 'Molokhia' });
+    await setBagsAvailable(soldOut, 0);
+    modelSays({ intent: 'search', foodCategory: 'cooked_meals' });
+
+    const response = await ask({ text: 'cooked food' });
+    const map = await get(
+      app,
+      `/listings/nearby?latitude=${String(HERE.latitude)}&longitude=${String(HERE.longitude)}&foodCategory=cooked_meals`,
+      consumer,
+    );
+
+    expect(idsOf(response.body)).toEqual([withBags, soldOut]);
+    expect(idsOf(response.body)).toEqual(idsOf(map.body));
+  });
+
+  test('FR-AST-02 D-124 "my pickup code" returns the consumer\'s active reservations', async () => {
     const id = await offer({ foodCategory: 'cooked_meals' });
     const reserved = await post(app, '/reservations', consumer, {
       listingId: id,
@@ -379,7 +411,7 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
     });
   });
 
-  test('FR-AST-02 D-117 something the model did not understand asks the consumer to rephrase', async () => {
+  test('FR-AST-02 D-124 something the model did not understand asks the consumer to rephrase', async () => {
     modelSays({ intent: 'not_understood' });
     const unclear = await ask({ text: 'tell me a joke' });
     modelSays('not even an object');
@@ -390,8 +422,8 @@ describe('FR-AST-02 D-117 questions about the offers shown and my reservations',
   });
 });
 
-describe('E-AST-02 D-117 errors', () => {
-  test('E-AST-02 D-117 when the language model fails, 503 E-AST-02 (the map still works)', async () => {
+describe('E-AST-02 D-124 errors', () => {
+  test('E-AST-02 D-124 when the language model fails, 503 E-AST-02 (the map still works)', async () => {
     setLlm({ interpret: () => Promise.reject(new Error('down')) });
 
     const response = await ask({ text: 'bread near me' });
@@ -400,7 +432,7 @@ describe('E-AST-02 D-117 errors', () => {
     expect(response.body).toEqual({ error: 'E-AST-02' });
   });
 
-  test('E-AST-02 D-117 when the model takes longer than the ASSISTANT time limit, 503 E-AST-02', async () => {
+  test('E-AST-02 D-124 when the model takes longer than the ASSISTANT time limit, 503 E-AST-02', async () => {
     await setSettingValue('ASSISTANT', { time_limit_seconds: 0.05, max_text_length: 200 });
     setLlm({
       interpret: () =>
@@ -417,7 +449,7 @@ describe('E-AST-02 D-117 errors', () => {
     expect(response.body).toEqual({ error: 'E-AST-02' });
   });
 
-  test('FR-AST-01 D-117 empty or too long text is refused before the model is asked', async () => {
+  test('FR-AST-01 D-124 empty or too long text is refused before the model is asked', async () => {
     modelSays({ intent: 'search' });
 
     const empty = await ask({ text: '  ' });
@@ -429,14 +461,14 @@ describe('E-AST-02 D-117 errors', () => {
     expect(heard).toEqual([]);
   });
 
-  test('FR-AST-01 D-117 settings row ASSISTANT holds the time limit and the text length', async () => {
+  test('FR-AST-01 D-124 settings row ASSISTANT holds the time limit and the text length', async () => {
     const row = await getSetting('ASSISTANT');
 
     expect(row?.value).toEqual({ time_limit_seconds: 8, max_text_length: 200 });
-    expect(row?.source).toContain('D-117');
+    expect(row?.source).toContain('D-124');
   });
 
-  test('NFR-09c D-117 only consumers may use the assistant', async () => {
+  test('NFR-09c D-124 only consumers may use the assistant', async () => {
     const vendor = await createVendor(app);
     modelSays({ intent: 'search' });
 

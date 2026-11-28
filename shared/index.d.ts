@@ -327,19 +327,19 @@ export interface OfferFilters {
   maxPrice: number | null;
   /** ISO time the consumer can come by: offers whose pickup starts by then. */
   pickupBy: string | null;
-  /** D-117: one food category. */
+  /** D-124: one food category. */
   foodCategory: FoodCategory | null;
 }
 
 export type OfferFilterField = 'maxPrice' | 'pickupBy' | 'foodCategory';
 
-/** D-87: checks the filters; `pickupBy` must not be in the past; D-117: `foodCategory` must be known. */
+/** D-87: checks the filters; `pickupBy` must not be in the past; D-124: `foodCategory` must be known. */
 export declare function validateOfferFilters(
   input: { maxPrice?: unknown; pickupBy?: unknown; foodCategory?: unknown },
   now: Date,
 ): { ok: true; value: OfferFilters } | { ok: false; fields: OfferFilterField[] };
 
-/** D-117: the typed text, trimmed; empty or longer than `maxLength` is refused. */
+/** D-124: the typed text, trimmed; empty or longer than `maxLength` is refused. */
 export declare function validateAssistantText(
   text: unknown,
   maxLength: number,
@@ -348,7 +348,7 @@ export declare function validateAssistantText(
 export declare const ASSISTANT_OFFER_QUESTIONS: readonly ['pickup_end', 'price', 'bags_left'];
 export type AssistantOfferQuestion = (typeof ASSISTANT_OFFER_QUESTIONS)[number];
 
-/** D-117: the search filters the language model understood; a value that was not valid is null. */
+/** D-124: the search filters the language model understood; a value that was not valid is null. */
 export interface AssistantSearchFilters {
   foodCategory: FoodCategory | null;
   maxPrice: number | null;
@@ -363,7 +363,7 @@ export type AssistantIntent =
   | { intent: 'my_reservation' }
   | { intent: 'not_understood' };
 
-/** D-117: reads the language model's answer; anything unexpected is not_understood. */
+/** D-124: reads the language model's answer; anything unexpected is not_understood. */
 export declare function readAssistantIntent(raw: unknown): AssistantIntent;
 
 /** D-99: a well-formed card for the pretend bank (only the format is checked). */

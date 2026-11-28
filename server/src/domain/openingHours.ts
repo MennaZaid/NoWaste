@@ -44,7 +44,7 @@ function localDay(instant: number, timeZone: string): number {
 }
 
 /**
- * D-117: today's instant of a local wall-clock time "HH:MM" (for "I can pick up by 8 pm"), or null when that time has
+ * D-124: today's instant of a local wall-clock time "HH:MM" (for "I can pick up by 8 pm"), or null when that time has
  * already passed today.
  */
 export function todayAt(now: Date, clock: string, timeZone: string): Date | null {

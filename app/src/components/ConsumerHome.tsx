@@ -9,7 +9,7 @@
 // applies; they work together, stay when the distance changes and can be cleared. The vendor rating filter waits for
 // ratings (a later story). D-88: the distance and the two filters are chips over the map; each chip opens a pop-up sheet
 // with its control, price and time are applied with Apply, and the list starts at about a third of the screen.
-// D-117: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
+// D-124: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
 // AI assistant (US-36, US-37).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -37,6 +37,7 @@ import { Button } from './Button';
 import { DateTimeField } from './DateTimeField';
 import { DistanceSlider } from './DistanceSlider';
 import { FilterSheet } from './FilterSheet';
+import { WaitlistBanner } from './WaitlistBanner';
 import { OffersMap, type Coordinates, type MapPlace } from './MapView';
 import { Notice } from './Notice';
 import { OfferRow } from './OfferRow';
@@ -277,7 +278,7 @@ export function ConsumerHome() {
     }
   }
 
-  /** D-117: one food category, or none. */
+  /** D-124: one food category, or none. */
   function applyFood() {
     setSheet(null);
     if (foodDraft !== filtersRef.current.foodCategory) {
@@ -344,6 +345,10 @@ export function ConsumerHome() {
         setAreaHeight(event.nativeEvent.layout.height);
       }}
     >
+      {/* US-29 (D-118): a bag set aside for this consumer, shown on top of the map. */}
+      <View style={styles.waitlistBanner} pointerEvents="box-none">
+        <WaitlistBanner />
+      </View>
       {center !== null ? (
         <OffersMap
           center={center}
@@ -425,7 +430,7 @@ export function ConsumerHome() {
               openSheet('food');
             }}
           />
-          {/* D-117: the AI assistant (US-36, US-37), a second way to search. */}
+          {/* D-124: the AI assistant (US-36, US-37), a second way to search. */}
           <Pressable
             testID="offers-ask-assistant"
             accessibilityRole="button"
@@ -667,6 +672,13 @@ export function ConsumerHome() {
 }
 
 const styles = StyleSheet.create({
+  waitlistBanner: {
+    position: 'absolute',
+    top: 8,
+    start: 8,
+    end: 8,
+    zIndex: 10,
+  },
   area: {
     flex: 1,
     backgroundColor: colors.accent,

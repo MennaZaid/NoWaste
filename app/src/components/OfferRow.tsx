@@ -1,4 +1,4 @@
-// One offer as a row: photo, name and price (D-65). Used by the consumer map's list and by the AI assistant (D-117),
+// One offer as a row: photo, name and price (D-65). Used by the consumer map's list and by the AI assistant (D-124),
 // so the assistant shows offers exactly like the map. Tapping it opens the product page. In Ramadan mode the map marks
 // an offer "Before iftar" or "Before suhoor" (US-45, D-107).
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -38,9 +38,11 @@ export function OfferRow({
       testID={testID ?? `offer-${offer.id}`}
       accessibilityRole="button"
       accessibilityLabel={
-        highlight === null
-          ? t('offers.pair', { first: name, second: price })
-          : t('ramadan.rowLabel', { name, price, meal: t(`ramadan.before.${highlight}`) })
+        offer.bagsAvailable === 0
+          ? t('offers.pair', { first: name, second: t('offers.soldOutLabel') })
+          : highlight === null
+            ? t('offers.pair', { first: name, second: price })
+            : t('ramadan.rowLabel', { name, price, meal: t(`ramadan.before.${highlight}`) })
       }
       accessibilityHint={accessibilityHint ?? t('offers.openHint')}
       onPress={onPress}
@@ -62,6 +64,12 @@ export function OfferRow({
         <AppText color="primary" variant="label">
           {price}
         </AppText>
+        {/* D-122 (US-29): a sold-out offer stays on the list, so the consumer can join its waitlist. */}
+        {offer.bagsAvailable === 0 ? (
+          <AppText testID={`offer-sold-out-${offer.id}`} variant="caption" color="error">
+            {t('offers.soldOutLabel')}
+          </AppText>
+        ) : null}
         {highlight !== null ? (
           <AppText testID={`offer-ramadan-${offer.id}`} variant="caption" color="primary">
             {'☾ '}

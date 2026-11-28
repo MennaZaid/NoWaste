@@ -369,15 +369,49 @@ on full listings, NFR-05c with an expiry), the moved pickup pin (FR-LST-01) and 
 | E-TGI-03, BR-11 | US-43 | Server: refunded in full after the window ends; nothing before; delivered not refunded; refund once | AT-US43-06 | Built (worker job) |
 | NFR-05a, NFR-06 | US-23, US-43 | App: no Zakat text says the food is safe; Arabic labels and right-to-left PDF | – | Built |
 
-## Sprint 3 (early): US-36 typed search and US-37 questions and read aloud (Maryam, 2026-11-20, D-117)
+## Sprint 3: US-44, US-25, US-16 (Farah, 2026-11-26, D-117 to D-119)
+
+| Requirement | Story | Tests | Acceptance tests | Status |
+| ----------- | ----- | ----- | ---------------- | ------ |
+| FR-TGI-07 | US-44 | server/tests/impact.test.ts: settings row 2.5 kg; all zero at first; platform numbers the same for every role; consumer, vendor, charity, composting partner and administrator own numbers; Confirmed reservations, Accepted offers, Paid and Refunded Zakat not counted; CO2 follows the setting; Quick Posts add no money saved; 401 without login. App: app/\_\_tests\_\_/impact.test.tsx platform and own numbers, admin only platform, failed load, Arabic digits right-to-left, opened from the profile menu | Not written | Built |
+| NFR-05a | US-44, US-16 | App: CO2 avoided and the calorie range are labelled Estimate; no impact, landfill or calorie text says the food is safe | – | Built |
+| FR-RTE-13 | US-25 | server/tests/landfill.test.ts: bags left recorded once after the window; collected bags not counted; listing page shows the record; before the end, second time, nothing left, partner took it, Draft, other vendor's listing and not Approved vendor (E-LST-06) refused. App: app/\_\_tests\_\_/landfill.test.tsx offered after the window with the bags left, recorded, refusal explained, already recorded, not offered before the end | Not written | Built |
+| FR-LST-07, IF-UI-04 | US-16 | server/tests/calorieEstimate.test.ts: draft carries kcal per bag; none when the AI gives none; invalid ranges dropped; mock gives one; kept estimate stored; removed or missing not stored; keep without a range 400 E-LST-04; non-boolean refused; Quick Post; offers list and product page carry it; Groq prompt asks for it, answer parsed, malformed gives null. App: app/\_\_tests\_\_/calorieEstimate.test.tsx Estimate with Remove, kept and removed sent, none without a range, Quick Post, vendor listing page and customer product page | Not written | Built |
+## Sprint 3: US-29 Waitlist, US-35 Cancellation and refund (Menna, 2026-11-28, D-117 to D-120)
+
+| Requirement | Story | Tests (server/tests/waitlistCancel.test.ts, app/__tests__/waitlistCancel.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | --------------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-RES-06 | US-29 | Server: join when sold out, second person is second; bags left refused; twice refused; leave moves others up; offered consumer accepts without a card and by card; decline passes on, nobody left gives the bag back; cancelled bag offered; push adapter called. App: join shows the number; no waitlist with bags left; leave; home banner opens the offer; reserve sends the entry; pass it on | AT-US29-01 to AT-US29-05 | Built, phone Not Tested |
+| FR-RES-05, BR-04 | US-29 | Server: expired hold with 30 min or more left is set aside for the first person (nobody else can take it); with less left it goes back to the listing | AT-US29-03 | Built |
+| BR-05 | US-29 | Server: not accepted in 10 min passes to the next person; accepting late refused; minutes from settings. App: late accept message | AT-US29-04 | Built |
+| FR-RES-12, BR-06 | US-35 | Server: card cancelled within 10 min refunded in full; after 10 min no refund; window from settings; code void; another consumer or twice refused. App: confirmation first; cancelled; refunded amount; not cancellable | AT-US35-01 to AT-US35-03 | Built, phone Not Tested |
+| FR-RES-13 | US-35 | Server: no-card cancelled before its slot is not a no-show; after its hold started it is. App: no-show message | AT-US35-04 | Built |
+| NFR-06, NFR-05a | US-29, US-35 | App: Arabic waitlist button; no text says the food is safe | – | Built |
+
+## Sprint 3: US-34 notifications in the app (Menna, 2026-11-28, D-121)
+
+| Requirement | Story | Tests (server/tests/notifications.test.ts, app/__tests__/notifications.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | --------------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-RES-11 | US-34 | Server: no-card hold confirmed; card confirmed after approval; declined card gives none; released when the hold ran out; waitlist offer with the time; window open once; cancelled reservation gets none. App: texts in the app language, newest first; waitlist offer opens the offer; reservation notification opens the reservation | AT-US34-01 to AT-US34-04 | Built (in-app; push off, D-118), phone Not Tested |
+| IF-SW-06 | US-34 | Server: read clears the unread count; only one's own. App: bell with the count; opening marks read; empty list | AT-US34-01 | Built |
+| NFR-06, NFR-05a | US-34 | App: Arabic name and text; no text says the food is safe | – | Built |
+
+| Requirement | Story | Tests | Status |
+| ----------- | ----- | ----- | ------ |
+| FR-RES-06 (D-122) | US-29 | Server: `FR-RES-06 D-122 a sold-out offer is still shown, after the others, with no bags left`, `... opens, so the consumer can join the waitlist` (nearby.test.ts); `FR-RES-03 D-122 ...` (reservations.test.ts). App: `FR-RES-06 D-122 a sold-out offer is on the home list marked Sold out`, `... the waitlist replaces the reserve and pay buttons` | Built |
+| FR-RTE-11 (D-123) | US-23 | Server: `FR-RTE-11 D-123 a pickup window no longer than the BR-10 time is left to consumers` | Built |
+| FR-RES-11 | US-34 | Server: the window-open notification carries the job time (notifications.test.ts) | Built |
+
+## Sprint 3 (early): US-36 typed search and US-37 questions and read aloud (Maryam, 2026-11-20, D-124)
 
 | Requirement | Story | Tests (server/tests/assistant.test.ts, app/__tests__/assistant.test.tsx) | Acceptance tests | Status |
 | ----------- | ----- | ------------------------------------------------------------------------ | ---------------- | ------ |
 | FR-AST-01 (typed) | US-36 | Server: "bread under 50" returns what the map returns for the same filters; wrong values from the model are dropped; a distance within FR-RES-01 is used; "pick up by 1 pm" is today at 13:00 Cairo time and a passed time is dropped; empty or too long text refused before the model is asked; settings row ASSISTANT; consumers only. Shared: the intent keeps only valid values; text limits. Groq adapter: sends the words with key and model, returns the JSON. App: "Ask the assistant" on the map; an example sends its words with the location; offer rows and "Searching for"; a row opens the offer; trimmed text; empty text not sent; no results; not understood | – | Built, phone Not Tested |
-| FR-AST-01 (spoken) | US-36 | None: the microphone is not built (D-117) | – | Not built |
+| FR-AST-01 (spoken) | US-36 | None: the microphone is not built (D-124) | – | Not built |
 | FR-AST-02 | US-37 | Server: a question about "the second one" answers from that offer; with one offer shown it is about that one; before any search asks to search first; an offer no longer available says so; "my pickup code" returns the active reservations; not understood. App: the offers shown are sent with the next question and the answer is worded; the pickup code or when it appears; search first; read aloud only when switched on, only the summary, in English (en-US) or Arabic (ar-EG), the choice saved | – | Built, phone Not Tested |
+| FR-AST-01, FR-AST-02 (D-122 sold out) | US-36, US-37 | Server: a sold-out offer is in the results after the others, as on the map; a question about it is answered (no bags left); a Closed offer is no longer available | – | Built, phone Not Tested |
 | E-AST-01 | US-37 | Server: several offers shown and none named: choose. App: tapping one asks about that one | – | Built, phone Not Tested |
 | E-AST-02 | US-36 | Server: the model fails, or takes longer than the ASSISTANT limit: 503 E-AST-02. Groq adapter: an error answer or text that is not JSON rejects. App: the message and Open the map | – | Built, phone Not Tested |
 | NFR-11a (assistant) | US-36 | Server: an assistant search adds no row to any table | – | Built |
 | NFR-06 (assistant) | US-36, US-37 | App: Arabic examples, Arabic answer read in Arabic, right-to-left | – | Built, phone Not Tested |
-| FR-RES-01 (food-type filter, D-117) | US-26 | Server: only the chosen food category; an unknown one refused; shared rule. App: the Food type chip and Apply load only that type | – | Built, phone Not Tested |
+| FR-RES-01 (food-type filter, D-124) | US-26 | Server: only the chosen food category; an unknown one refused; shared rule. App: the Food type chip and Apply load only that type | – | Built, phone Not Tested |

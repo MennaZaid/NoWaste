@@ -1,4 +1,4 @@
-// The AI assistant (US-36 FR-AST-01, US-37 FR-AST-02, decision D-117), for consumers. The consumer types a request in
+// The AI assistant (US-36 FR-AST-01, US-37 FR-AST-02, decision D-124), for consumers. The consumer types a request in
 // Arabic or English, or taps an example; the server says what it found or answers, as data, and this screen words it
 // from the i18n texts (the AI never writes what the consumer reads, NFR-05). Results are the same offer rows as the
 // map; "Searching for" shows what was understood. A question about "the second one" uses the offers shown last

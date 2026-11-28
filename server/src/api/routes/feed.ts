@@ -3,7 +3,7 @@ import type { RequestHandler } from 'express';
 import { getOffer, getOfferPhoto, nearbyOffers } from '../../services/routing-feed/feedService.js';
 
 /**
- * GET /listings/nearby?latitude&longitude&radiusKm, with the optional D-87 filters maxPrice and pickupBy and the D-117
+ * GET /listings/nearby?latitude&longitude&radiusKm, with the optional D-87 filters maxPrice and pickupBy and the D-124
  * filter foodCategory
  */
 export const nearbyOffersHandler: RequestHandler = async (req, res) => {

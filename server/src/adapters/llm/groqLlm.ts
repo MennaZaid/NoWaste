@@ -1,4 +1,4 @@
-// C-21 LLM Adapter, Groq provider (decision D-117): the consumer's words go to a model hosted by Groq through its
+// C-21 LLM Adapter, Groq provider (decision D-124): the consumer's words go to a model hosted by Groq through its
 // OpenAI-compatible chat API, which answers with one JSON object (the intent). The Assistant Service checks it with
 // readAssistantIntent; the model never writes what the consumer reads. The key is GROQ_API_KEY in server/.env.
 import { ASSISTANT_OFFER_QUESTIONS, FOOD_CATEGORIES } from '@nowaste/shared';

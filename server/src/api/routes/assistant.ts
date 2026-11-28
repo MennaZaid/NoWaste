@@ -1,4 +1,4 @@
-// SDD IApi: the AI assistant (US-36, US-37, decision D-117). The route reads the request and calls the C-17 Assistant
+// SDD IApi: the AI assistant (US-36, US-37, decision D-124). The route reads the request and calls the C-17 Assistant
 // Service; the consumer role is checked by protectedRoutes.ts.
 import type { RequestHandler } from 'express';
 import { askAssistant } from '../../services/assistant/assistantService.js';

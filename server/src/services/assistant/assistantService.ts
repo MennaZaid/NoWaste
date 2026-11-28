@@ -1,4 +1,4 @@
-// C-17 Assistant Service, IAssistant (SDD 3.2.1), decision D-117: typed search (FR-AST-01, US-36) and questions about
+// C-17 Assistant Service, IAssistant (SDD 3.2.1), decision D-124: typed search (FR-AST-01, US-36) and questions about
 // the offers shown and the consumer's reservations (FR-AST-02, US-37). The language model (ILLM) only says what the
 // consumer wants; the intent is checked with the shared rules and answered through the same services as the screens:
 // a search is exactly the map search (IFeed nearbyOffers), so the results are the same. The reply is data, never
@@ -98,7 +98,7 @@ async function offerIfVisible(id: string): Promise<OfferView | undefined> {
 
 /**
  * FR-AST-01: the map search with the filters the consumer said. A value outside the FR-RES-01 distance range, or a
- * pick-up time already passed today, is dropped like any other wrong value (D-117).
+ * pick-up time already passed today, is dropped like any other wrong value (D-124).
  */
 async function search(
   filters: Extract<AssistantIntent, { intent: 'search' }>['filters'],

@@ -147,13 +147,18 @@ describe('FR-RES-03 no-card reservation and its hold', () => {
     expect((offer.body as { bagsAvailable: number }).bagsAvailable).toBe(2);
   });
 
-  test('FR-RES-03 the last bag makes the listing Fully reserved and it is no longer offered', async () => {
+  test('FR-RES-03 D-122 the last bag makes the listing Fully reserved; it is still shown, sold out, for the waitlist', async () => {
     await setBagsAvailable(listingId, 1);
 
     await reserve(consumer.token);
 
     expect((await readListingRow(listingId))?.status).toBe('Fully reserved');
-    expect((await get(app, `/listings/nearby/${listingId}`, consumer.token)).status).toBe(404);
+    // D-122 (SRS 4.4 "Sold out"): the offer stays visible with no bags left, so the consumer can join the waitlist;
+    // reserving it is still refused (E-RES-02).
+    const offer = await get(app, `/listings/nearby/${listingId}`, consumer.token);
+    expect(offer.status).toBe(200);
+    expect((offer.body as { bagsAvailable: number }).bagsAvailable).toBe(0);
+    expect((await reserve(await newConsumer().then((c) => c.token))).body).toEqual({ error: 'E-RES-02' });
   });
 
   test('FR-RES-03 D-91 a customer cannot hold two bags of the same listing at once', async () => {

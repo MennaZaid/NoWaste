@@ -466,6 +466,17 @@ export interface Listing {
   longitude: number;
   /** FR-RES-09 (D-101, D-102): the bag counts; on My listings and the listing page. */
   reservations?: BagCounts;
+  /** US-16 (FR-LST-07): the estimated kcal per bag, kept from the AI draft; null when none. */
+  calorieMin?: number | null;
+  calorieMax?: number | null;
+  /** US-25 (D-117): the landfill record; on the listing page only. */
+  landfill?: LandfillRecord | null;
+}
+
+/** US-25 (FR-RTE-13, D-117): the bags nobody took, recorded after the pickup window. */
+export interface LandfillRecord {
+  bags: number;
+  recordedAt: string;
 }
 
 /** US-18: most urgent first. */
@@ -511,6 +522,8 @@ export interface AiDraft {
   foodCategory: ListingFoodCategory;
   /** D-82: shown only as an Estimate; it does not fill the number of bags. */
   quantity: number | null;
+  /** US-16 (FR-LST-07, D-119): estimated kcal per bag, shown only as an Estimate the vendor keeps or removes. */
+  calorieRange?: { min: number; max: number } | null;
   nameAr: string;
   nameEn: string;
   descriptionAr: string;
@@ -578,6 +591,8 @@ export type ListingRequest = {
   secondName?: string;
   secondDescription?: string;
   confirmedAiFields?: AiField[];
+  /** US-16 (D-119): keep the AI calorie estimate; missing or false = removed. */
+  keepCalorieEstimate?: boolean;
 };
 
 export type QuickPostRequest = {
@@ -596,6 +611,8 @@ export type QuickPostRequest = {
   secondName?: string;
   secondDescription?: string;
   confirmedAiFields?: AiField[];
+  /** US-16 (D-119): keep the AI calorie estimate; missing or false = removed. */
+  keepCalorieEstimate?: boolean;
 };
 
 export type SaveListingResult = ListingAnswer<
@@ -958,6 +975,9 @@ export interface Offer {
   bagsAvailable: number;
   originalValue: number | null;
   price: number;
+  /** US-16 (FR-LST-07, IF-UI-04): the estimated kcal per bag, always shown labelled Estimate; null when none. */
+  calorieMin?: number | null;
+  calorieMax?: number | null;
   pickupStart: string;
   pickupEnd: string;
   // D-73: customers are not shown the perishability category; the pickup window says when to come.
@@ -989,7 +1009,7 @@ export async function getNearbyOffers(
     radiusKm?: number;
     maxPrice?: number;
     pickupBy?: string;
-    /** D-117: one food category. */
+    /** D-124: one food category. */
     foodCategory?: FoodCategory;
   },
 ): Promise<Protected<{ kind: 'ok'; radius: SearchRadius; offers: Offer[] }>> {
@@ -1022,7 +1042,7 @@ export async function getOffer(
     : { kind: 'unexpected' };
 }
 
-// US-36, US-37 (SDD C-17, decision D-117): the AI assistant. The server answers with data only; the app words it.
+// US-36, US-37 (SDD C-17, decision D-124): the AI assistant. The server answers with data only; the app words it.
 
 /** What the assistant found or answered. */
 export type AssistantReply =
@@ -1120,20 +1140,27 @@ export async function reserveWithoutCard(
   listingId: string,
   slotStart: string,
   idempotencyKey: string,
+  /** US-29: accepting a waitlist offer. */
+  waitlistEntryId?: string,
 ): Promise<
   Protected<
     | { kind: 'ok'; reservation: Reservation }
     | { kind: 'soldOut' }
     | { kind: 'alreadyReserved' }
+    | { kind: 'offerExpired' }
     | { kind: 'notFound' }
   >
 > {
   const result = await protectedCall(
     '/reservations',
-    { method: 'POST', body: JSON.stringify({ listingId, method: 'no-card', slotStart, idempotencyKey }) },
+    {
+      method: 'POST',
+      body: JSON.stringify({ listingId, method: 'no-card', slotStart, idempotencyKey, waitlistEntryId }),
+    },
     token,
   );
   if (result.kind !== 'response') return result;
+  if (result.status === 409 && result.data?.error === 'offer_expired') return { kind: 'offerExpired' };
   if (result.status === 409 && result.data?.error === 'E-RES-02') return { kind: 'soldOut' };
   if (result.status === 409 && result.data?.error === 'already_reserved') return { kind: 'alreadyReserved' };
   if (result.status === 404) return { kind: 'notFound' };
@@ -1256,20 +1283,27 @@ export async function reserveByCard(
   listingId: string,
   paymentToken: string,
   idempotencyKey: string,
+  /** US-29: accepting a waitlist offer. */
+  waitlistEntryId?: string,
 ): Promise<
   Protected<
     | { kind: 'ok'; reservation: Reservation }
     | { kind: 'paymentFailed'; reason: PaymentFailure }
     | { kind: 'soldOut' }
+    | { kind: 'offerExpired' }
     | { kind: 'notFound' }
   >
 > {
   const result = await protectedCall(
     '/reservations',
-    { method: 'POST', body: JSON.stringify({ listingId, method: 'card', paymentToken, idempotencyKey }) },
+    {
+      method: 'POST',
+      body: JSON.stringify({ listingId, method: 'card', paymentToken, idempotencyKey, waitlistEntryId }),
+    },
     token,
   );
   if (result.kind !== 'response') return result;
+  if (result.status === 409 && result.data?.error === 'offer_expired') return { kind: 'offerExpired' };
   if (result.status === 402 && result.data?.error === 'E-RES-01') {
     return { kind: 'paymentFailed', reason: result.data.reason as PaymentFailure };
   }
@@ -1713,4 +1747,196 @@ export async function getZakatReceipt(
   return result.status === 200 && result.data !== null
     ? { kind: 'ok', receipt: result.data as unknown as ZakatReceipt }
     : { kind: 'unexpected' };
+}
+
+/** US-44 (FR-TGI-07, D-118): one set of impact numbers. CO2 avoided is an estimate (NFR-05a). */
+export interface Impact {
+  mealsRescued: number;
+  moneySaved: number;
+  co2AvoidedKg: number;
+  bagsComposted: number;
+  bagsLandfill: number;
+}
+
+export interface ImpactView {
+  platform: Impact;
+  mine: Impact;
+  co2KgPerBag: number;
+}
+
+function isImpact(value: unknown): value is Impact {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return ['mealsRescued', 'moneySaved', 'co2AvoidedKg', 'bagsComposted', 'bagsLandfill'].every(
+    (key) => typeof v[key] === 'number',
+  );
+}
+
+/** GET /impact: platform-wide and the user's own impact numbers (every logged-in user). */
+export async function getImpact(token: string): Promise<Protected<{ kind: 'ok'; impact: ImpactView }>> {
+  const result = await protectedCall('/impact', {}, token);
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  return result.status === 200 && data !== null && isImpact(data.platform) && isImpact(data.mine)
+    ? { kind: 'ok', impact: data as unknown as ImpactView }
+    : { kind: 'unexpected' };
+}
+
+/**
+ * POST /listings/:id/landfill (US-25, FR-RTE-13, D-117): records the bags nobody took after the pickup window.
+ * `refused` carries the reason: pickup_not_ended, landfill_already_recorded, taken_by_partner, nothing_left or
+ * listing_not_published.
+ */
+export async function recordLandfill(
+  token: string,
+  id: string,
+): Promise<ListingAnswer<{ kind: 'ok'; record: LandfillRecord } | { kind: 'refused'; reason: string }>> {
+  const result = await protectedCall(
+    `/listings/${encodeURIComponent(id)}/landfill`,
+    { method: 'POST' },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  if (notApproved(result)) return { kind: 'notApproved' };
+  const data = result.data;
+  if (result.status === 201 && data !== null && typeof data.bags === 'number') {
+    return { kind: 'ok', record: data as unknown as LandfillRecord };
+  }
+  if (result.status === 409 && typeof data?.error === 'string')
+    return { kind: 'refused', reason: data.error };
+  return { kind: 'unexpected' };
+}
+
+// US-29 Waitlist (FR-RES-06, D-117 to D-119) and US-35 Cancellation (FR-RES-12, FR-RES-13, D-120).
+
+export interface WaitlistEntry {
+  id: string;
+  listingId: string;
+  status: 'Waiting' | 'Offered' | 'Accepted' | 'Expired' | 'Declined' | 'Left';
+  /** 1 for the first person waiting; null when not Waiting. */
+  position: number | null;
+  offerExpiresAt: string | null;
+  createdAt: string;
+  listing: {
+    nameAr: string | null;
+    nameEn: string | null;
+    sourceLanguage: Language | null;
+    price: number;
+    pickupStart: string;
+    pickupEnd: string;
+    shopName: string;
+  };
+}
+
+type EntryAnswer = Protected<
+  { kind: 'ok'; entry: WaitlistEntry } | { kind: 'refused'; error: string } | { kind: 'notFound' }
+>;
+
+async function entryCall(path: string, token: string, okStatus: number): Promise<EntryAnswer> {
+  const result = await protectedCall(path, { method: 'POST' }, token);
+  if (result.kind !== 'response') return result;
+  if (result.status === okStatus && result.data !== null) {
+    return { kind: 'ok', entry: result.data as unknown as WaitlistEntry };
+  }
+  if (result.status === 409 && typeof result.data?.error === 'string')
+    return { kind: 'refused', error: result.data.error };
+  if (result.status === 404) return { kind: 'notFound' };
+  return { kind: 'unexpected' };
+}
+
+/** POST /listings/nearby/:id/waitlist: refused with bags_available or already_waiting. */
+export function joinWaitlist(token: string, listingId: string): Promise<EntryAnswer> {
+  return entryCall(`/listings/nearby/${encodeURIComponent(listingId)}/waitlist`, token, 201);
+}
+
+/** POST /waitlist/:id/leave */
+export function leaveWaitlist(token: string, entryId: string): Promise<EntryAnswer> {
+  return entryCall(`/waitlist/${encodeURIComponent(entryId)}/leave`, token, 200);
+}
+
+/** POST /waitlist/:id/decline: the bag passes to the next person. */
+export function declineWaitlistOffer(token: string, entryId: string): Promise<EntryAnswer> {
+  return entryCall(`/waitlist/${encodeURIComponent(entryId)}/decline`, token, 200);
+}
+
+/** GET /waitlist: the consumer's places and offers. */
+export async function getMyWaitlist(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; entries: WaitlistEntry[] }>> {
+  const result = await protectedCall('/waitlist', {}, token);
+  if (result.kind !== 'response') return result;
+  const entries = result.data?.entries;
+  return result.status === 200 && Array.isArray(entries)
+    ? { kind: 'ok', entries: entries as unknown as WaitlistEntry[] }
+    : { kind: 'unexpected' };
+}
+
+export interface CancelResult {
+  reservation: Reservation;
+  refund: { refunded: boolean; amount: number };
+  noShow: boolean;
+}
+
+/** POST /reservations/:id/cancel (FR-RES-12): refused when it can no longer be cancelled. */
+export async function cancelReservation(
+  token: string,
+  id: string,
+): Promise<
+  Protected<
+    | { kind: 'ok'; result: CancelResult }
+    | { kind: 'notCancellable' }
+    | { kind: 'refundFailed' }
+    | { kind: 'notFound' }
+  >
+> {
+  const result = await protectedCall(
+    `/reservations/${encodeURIComponent(id)}/cancel`,
+    { method: 'POST' },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  if (result.status === 409) return { kind: 'notCancellable' };
+  if (result.status === 502) return { kind: 'refundFailed' };
+  if (result.status === 404) return { kind: 'notFound' };
+  return result.status === 200 && result.data !== null
+    ? { kind: 'ok', result: result.data as unknown as CancelResult }
+    : { kind: 'unexpected' };
+}
+
+// US-34 notifications shown in the app (FR-RES-11, IF-SW-06, D-121).
+
+export interface AppNotification {
+  id: string;
+  kind: 'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open';
+  /** Ids, names and times only; the text is written on the phone in its language. */
+  data: {
+    reservationId?: string;
+    listingId?: string;
+    entryId?: string;
+    shopName?: string;
+    nameAr?: string;
+    nameEn?: string;
+    offerExpiresAt?: string;
+  };
+  createdAt: string;
+  read: boolean;
+}
+
+/** GET /notifications: the latest notifications, newest first, and how many are unread. */
+export async function getNotifications(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; notifications: AppNotification[]; unreadCount: number }>> {
+  const result = await protectedCall('/notifications', {}, token);
+  if (result.kind !== 'response') return result;
+  const notifications = result.data?.notifications;
+  const unread = result.data?.unreadCount;
+  return result.status === 200 && Array.isArray(notifications) && typeof unread === 'number'
+    ? { kind: 'ok', notifications: notifications as unknown as AppNotification[], unreadCount: unread }
+    : { kind: 'unexpected' };
+}
+
+/** POST /notifications/read */
+export async function readNotifications(token: string): Promise<boolean> {
+  const result = await protectedCall('/notifications/read', { method: 'POST' }, token);
+  return result.kind === 'response' && result.status === 200;
 }

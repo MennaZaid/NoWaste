@@ -21,8 +21,10 @@ import {
   listingAutoOfferHandler,
 } from './partnerOffers.js';
 import { categoryHoursHandler } from './perishability.js';
+import { myNotificationsHandler, readNotificationsHandler } from './notifications.js';
 import { donateZakatHandler, myZakatHandler, zakatCharitiesHandler, zakatReceiptHandler } from './zakat.js';
 import { getRamadanHandler, setRamadanHandler } from './ramadan.js';
+import { getImpactHandler, recordLandfillHandler } from './impact.js';
 import {
   addBranchHandler,
   chooseDestinationHandler,
@@ -42,7 +44,12 @@ import {
   uploadPhotoHandler,
 } from './listings.js';
 import {
+  cancelReservationHandler,
   checkInHandler,
+  declineWaitlistHandler,
+  joinWaitlistHandler,
+  leaveWaitlistHandler,
+  myWaitlistHandler,
   getReservationHandler,
   myReservationsHandler,
   noShowStandingHandler,
@@ -79,6 +86,9 @@ const EVERYONE = ROLE_GROUPS;
 export const protectedRoutes: readonly ProtectedRoute[] = [
   { method: 'post', path: '/auth/logout', roles: EVERYONE, handler: logoutHandler },
   { method: 'get', path: '/users/me', roles: EVERYONE, handler: getMeHandler },
+  // US-34 (FR-RES-11, IF-SW-06, D-121): the notifications shown in the app.
+  { method: 'get', path: '/notifications', roles: EVERYONE, handler: myNotificationsHandler },
+  { method: 'post', path: '/notifications/read', roles: EVERYONE, handler: readNotificationsHandler },
   { method: 'patch', path: '/users/me', roles: EVERYONE, handler: patchMeHandler },
   // FR-ACC-06 (D-95): every logged-in user may change their password.
   { method: 'post', path: '/users/me/password', roles: EVERYONE, handler: changePasswordHandler },
@@ -100,6 +110,8 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   // US-45 (FR-TGI-08, D-107): consumers read the Ramadan times; the administrator sets them.
   { method: 'get', path: '/ramadan', roles: ['consumer', 'admin'], handler: getRamadanHandler },
   { method: 'patch', path: '/admin/ramadan', roles: ['admin'], handler: setRamadanHandler },
+  // US-44 (FR-TGI-07, D-118): every user sees the impact numbers.
+  { method: 'get', path: '/impact', roles: EVERYONE, handler: getImpactHandler },
   { method: 'get', path: '/admin/applications', roles: ['admin'], handler: listApplicationsHandler },
   {
     method: 'post',
@@ -158,6 +170,8 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   },
   { method: 'post', path: '/listings/:id/unfit', ...APPROVED_VENDOR, handler: markUnfitHandler },
   { method: 'post', path: '/listings/:id/publish', ...APPROVED_VENDOR, handler: publishListingHandler },
+  // US-25 (FR-RTE-13, D-117): after the pickup window, the vendor records the bags nobody took as landfill.
+  { method: 'post', path: '/listings/:id/landfill', ...APPROVED_VENDOR, handler: recordLandfillHandler },
   // US-32, US-33 (D-101): the vendor's reservations of a listing and the pickup code at the counter.
   {
     method: 'get',
@@ -222,7 +236,7 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   // US-28, US-30 (SDD C-09): consumers reserve without a card and check in. /no-show-standing before /:id.
   // D-99: the pretend bank's card page (stands in for the payment gateway; the card never reaches NoWaste).
   { method: 'post', path: '/mock-bank/tokens', roles: ['consumer'], handler: createCardTokenHandler },
-  // US-36, US-37 (D-117): the AI assistant, typed search and questions.
+  // US-36, US-37 (D-124): the AI assistant, typed search and questions.
   { method: 'post', path: '/assistant/messages', roles: ['consumer'], handler: assistantMessageHandler },
   { method: 'post', path: '/reservations', roles: ['consumer'], handler: reserveHandler },
   // FR-RES-08 (D-94): the customer's active or past reservations.
@@ -235,6 +249,23 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   },
   { method: 'get', path: '/reservations/:id', roles: ['consumer'], handler: getReservationHandler },
   { method: 'post', path: '/reservations/:id/checkin', roles: ['consumer'], handler: checkInHandler },
+  // US-35 (FR-RES-12, FR-RES-13, D-120): cancel a reservation.
+  {
+    method: 'post',
+    path: '/reservations/:id/cancel',
+    roles: ['consumer'],
+    handler: cancelReservationHandler,
+  },
+  // US-29 (FR-RES-06, D-117 to D-119): the waitlist. Accepting an offer is POST /reservations with waitlistEntryId.
+  {
+    method: 'post',
+    path: '/listings/nearby/:id/waitlist',
+    roles: ['consumer'],
+    handler: joinWaitlistHandler,
+  },
+  { method: 'get', path: '/waitlist', roles: ['consumer'], handler: myWaitlistHandler },
+  { method: 'post', path: '/waitlist/:id/leave', roles: ['consumer'], handler: leaveWaitlistHandler },
+  { method: 'post', path: '/waitlist/:id/decline', roles: ['consumer'], handler: declineWaitlistHandler },
 ];
 
 export function mountProtectedRoutes(

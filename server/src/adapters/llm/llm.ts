@@ -1,7 +1,7 @@
-// C-21 LLM Adapter (SDD 3.2.1, ILLM), decision D-117: turns what a consumer typed to the assistant into a small JSON
+// C-21 LLM Adapter (SDD 3.2.1, ILLM), decision D-124: turns what a consumer typed to the assistant into a small JSON
 // "intent" (search filters, a question about an offer, my reservation, or not understood). It never writes the answer:
 // the Assistant Service checks the intent with the shared rules and answers from the database (FR-AST-01, FR-AST-02).
-// Modes like the vision adapter (D-80): "groq" (D-117, groqLlm.ts), "mock" (a plain search, to try the screen without
+// Modes like the vision adapter (D-80): "groq" (D-124, groqLlm.ts), "mock" (a plain search, to try the screen without
 // a key) and "off" (the assistant is unavailable, E-AST-02). The time limit (settings row ASSISTANT) is applied by the
 // Assistant Service, so every provider gets the same limit. Nothing sent here is stored (NFR-11a).
 import { DEFAULT_GROQ_VISION_MODEL } from '../ai-vision/groqVision.js';

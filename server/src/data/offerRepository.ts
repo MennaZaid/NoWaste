@@ -18,6 +18,9 @@ export interface OfferRecord {
   bagsAvailable: number;
   originalValue: number | null;
   price: number;
+  /** US-16 (FR-LST-07): the estimated kcal per bag, or null. */
+  calorieMin: number | null;
+  calorieMax: number | null;
   pickupStart: Date;
   pickupEnd: Date;
   perishabilityCategory: string | null;
@@ -37,6 +40,7 @@ const OFFER_COLUMNS = `l.id, l.vendor_id AS "vendorId", l.photo_key AS "photoKey
   l.description_ar AS "descriptionAr", l.description_en AS "descriptionEn", l.source_language AS "sourceLanguage",
   l.is_quick_post AS "isQuickPost", l.bags_available AS "bagsAvailable",
   l.original_value::float8 AS "originalValue", l.price::float8 AS price,
+  l.calorie_min AS "calorieMin", l.calorie_max AS "calorieMax",
   l.pickup_start AS "pickupStart", l.pickup_end AS "pickupEnd", l.perishability_category AS "perishabilityCategory",
   b.id AS "branchId", v.shop_name AS "shopName", COALESCE(b.name, v.shop_name) AS "branchName",
   COALESCE(b.address, v.address) AS address,
@@ -48,13 +52,15 @@ const OFFER_FROM = `FROM listings l
   LEFT JOIN vendor_branches b ON b.id = l.branch_id`;
 
 // What a consumer may buy now ($1 = the time now).
-const OFFER_WHERE = `l.status = 'Active' AND l.listing_type = 'Discounted Surplus Bag' AND NOT l.unfit_for_people
-  AND l.bags_available > 0 AND l.pickup_end > $1 AND u.status = 'Approved'`;
+// D-122 (US-29, SRS 4.4 "Sold out"): a Fully reserved offer is shown too (bagsAvailable 0), so the consumer can join
+// its waitlist; it comes after the offers that still have bags.
+const OFFER_WHERE = `l.status IN ('Active', 'Fully reserved') AND l.listing_type = 'Discounted Surplus Bag'
+  AND NOT l.unfit_for_people AND l.pickup_end > $1 AND u.status = 'Approved'`;
 
 /**
  * The offers within `radiusMeters` of the consumer: Highly perishable first (FR-RTE-08), then the nearest, and at
  * the same distance the one whose pickup ends sooner (FR-RTE-09). D-87: optionally only offers priced at or below
- * `maxPrice` and whose pickup starts by `pickupBy` (null = no filter); D-117: optionally only one `foodCategory`.
+ * `maxPrice` and whose pickup starts by `pickupBy` (null = no filter); D-124: optionally only one `foodCategory`.
  */
 export async function findOffersNear(
   point: { latitude: number; longitude: number },
@@ -73,7 +79,8 @@ export async function findOffersNear(
        AND ($5::numeric IS NULL OR l.price <= $5::numeric)
        AND ($6::timestamptz IS NULL OR l.pickup_start <= $6::timestamptz)
        AND ($7::text IS NULL OR l.food_category::text = $7::text)
-     ORDER BY (l.perishability_category = 'Highly perishable') DESC, "distanceMeters", l.pickup_end, l.id`,
+     ORDER BY (l.bags_available = 0), (l.perishability_category = 'Highly perishable') DESC, "distanceMeters",
+       l.pickup_end, l.id`,
     [
       now,
       point.latitude,

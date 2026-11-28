@@ -503,7 +503,7 @@ function validateOfferFilters(input, now) {
   const pickupBy = input.pickupBy === undefined ? null : parseTime(input.pickupBy);
   if (input.pickupBy !== undefined && (pickupBy === null || pickupBy < now.getTime()))
     fields.push('pickupBy');
-  // D-117: one food category, so the map can find what the assistant finds ("bread near me").
+  // D-124: one food category, so the map can find what the assistant finds ("bread near me").
   const foodCategory = input.foodCategory === undefined ? null : input.foodCategory;
   if (foodCategory !== null && !FOOD_CATEGORIES.includes(foodCategory)) fields.push('foodCategory');
   if (fields.length > 0) return { ok: false, fields };
@@ -514,7 +514,7 @@ function validateOfferFilters(input, now) {
 }
 
 /**
- * D-117 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
+ * D-124 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
  * row ASSISTANT) is refused.
  */
 function validateAssistantText(text, maxLength) {
@@ -524,7 +524,7 @@ function validateAssistantText(text, maxLength) {
   return { ok: true, value };
 }
 
-/** D-117 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
+/** D-124 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
 const ASSISTANT_OFFER_QUESTIONS = Object.freeze(['pickup_end', 'price', 'bags_left']);
 
 /** A positive number, also when written as text with Arabic-Indic digits ("٥٠"); otherwise null. */
@@ -535,7 +535,7 @@ function positiveNumber(value) {
 }
 
 /**
- * D-117: reads what the language model understood. It never fails: a search keeps only the filter values that are
+ * D-124: reads what the language model understood. It never fails: a search keeps only the filter values that are
  * valid (a wrong value is dropped, so it cannot narrow the search wrongly); a question needs a known topic; anything
  * else is "not_understood". The values are checked again against the settings by the server.
  */

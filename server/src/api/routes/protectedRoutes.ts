@@ -7,7 +7,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { decideHandler, listApplicationsHandler } from './admin.js';
 import { logoutHandler } from './auth.js';
 import { createCardTokenHandler } from './mockBank.js';
-import { assistantMessageHandler } from './assistant.js';
+import { assistantChatHandler, assistantMessageHandler } from './assistant.js';
 import { nearbyOffersHandler, offerHandler, offerPhotoHandler } from './feed.js';
 import {
   acceptOfferHandler,
@@ -24,6 +24,7 @@ import { categoryHoursHandler } from './perishability.js';
 import { myNotificationsHandler, readNotificationsHandler } from './notifications.js';
 import { donateZakatHandler, myZakatHandler, zakatCharitiesHandler, zakatReceiptHandler } from './zakat.js';
 import { getRamadanHandler, setRamadanHandler } from './ramadan.js';
+import { myShopRatingsHandler, offerReviewsHandler, rateReservationHandler } from './ratings.js';
 import { getImpactHandler, recordLandfillHandler } from './impact.js';
 import {
   addBranchHandler,
@@ -127,6 +128,8 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   },
   // US-10, US-11, US-13 (SDD C-05).
   { method: 'get', path: '/vendors/me', roles: ['vendor'], handler: getShopHandler },
+  // US-40 (FR-TGI-02, D-129): the vendor sees its own ratings.
+  { method: 'get', path: '/vendors/me/ratings', roles: ['vendor'], handler: myShopRatingsHandler },
   // D-62: the vendor sets the shop's opening hours.
   { method: 'patch', path: '/vendors/me', roles: ['vendor'], handler: updateShopHandler },
   // D-64: the vendor's branches.
@@ -140,6 +143,10 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   { method: 'get', path: '/listings/nearby', roles: ['consumer'], handler: nearbyOffersHandler },
   { method: 'get', path: '/listings/nearby/:id', roles: ['consumer'], handler: offerHandler },
   { method: 'get', path: '/listings/nearby/:id/photo', roles: ['consumer'], handler: offerPhotoHandler },
+  // US-40 (FR-TGI-02, D-129): the vendor's rating and reviews on its offer.
+  { method: 'get', path: '/listings/nearby/:id/reviews', roles: ['consumer'], handler: offerReviewsHandler },
+  // US-40 (FR-TGI-01, D-129): the consumer rates the vendor of a Completed reservation, once.
+  { method: 'post', path: '/reservations/:id/rating', roles: ['consumer'], handler: rateReservationHandler },
   // US-43 (FR-TGI-05, FR-TGI-06, D-113 to D-116): Zakat donation and its receipt.
   {
     method: 'get',
@@ -238,6 +245,8 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   { method: 'post', path: '/mock-bank/tokens', roles: ['consumer'], handler: createCardTokenHandler },
   // US-36, US-37 (D-124): the AI assistant, typed search and questions.
   { method: 'post', path: '/assistant/messages', roles: ['consumer'], handler: assistantMessageHandler },
+  // D-127: the grounded chat (the model calls the app's own search, offer and reservation tools).
+  { method: 'post', path: '/assistant/chat', roles: ['consumer'], handler: assistantChatHandler },
   { method: 'post', path: '/reservations', roles: ['consumer'], handler: reserveHandler },
   // FR-RES-08 (D-94): the customer's active or past reservations.
   { method: 'get', path: '/reservations', roles: ['consumer'], handler: myReservationsHandler },

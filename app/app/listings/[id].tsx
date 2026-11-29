@@ -12,10 +12,12 @@ import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { AutoOfferNote } from '@/components/AutoOfferNote';
 import { DonationPickup } from '@/components/DonationPickup';
+import { CharityBags } from '@/components/CharityBags';
 import { LandfillSection, showsLandfill } from '@/components/LandfillSection';
 import { VendorReservations } from '@/components/VendorReservations';
 import { Button } from '@/components/Button';
 import { ListingPhoto } from '@/components/ListingPhoto';
+import { isPartnerListing } from '@/listings/bagCounts';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
 import { useCategoryHours } from '@/listings/categoryHours';
@@ -81,6 +83,14 @@ export default function ListingScreen() {
   const sessionEnded = useCallback(() => {
     void signOut();
   }, [signOut]);
+
+  // D-126: after a hand-over (a customer's or a charity's code), the charity lines are read again.
+  const refreshListing = useCallback(() => {
+    if (token === null) return;
+    void getListing(token, String(id)).then((result) => {
+      if (result.kind === 'ok') setListing(result.listing);
+    });
+  }, [token, id]);
 
   if (token === null) return <Redirect href="/" />;
   const session = token;
@@ -199,12 +209,16 @@ export default function ListingScreen() {
             {listing.status !== 'Draft' && listing.listingType === 'Donation' ? (
               <DonationPickup token={session} listingId={listing.id} />
             ) : null}
+            {/* D-126 (option A): the bags this offer sent to charities and how each ended. */}
+            {listing.status !== 'Draft' ? <CharityBags listing={listing} now={now} /> : null}
             {/* US-32, US-33 (D-101): the reservations of a published listing and the pickup code. */}
             {listing.status !== 'Draft' ? (
               <VendorReservations
                 token={session}
                 listingId={listing.id}
                 ended={listing.status === 'Closed'}
+                partnerListing={isPartnerListing(listing)}
+                onHandedOver={refreshListing}
               />
             ) : null}
             {/* US-25 (FR-RTE-13, D-117): after the pickup window, the bags nobody took as landfill. */}

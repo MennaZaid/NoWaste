@@ -24,6 +24,8 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ListingPhoto } from '@/components/ListingPhoto';
 import { Notice } from '@/components/Notice';
+import { VendorRatingLine } from '@/components/RatingStars';
+import { OfferReviews } from '@/components/ShopReviews';
 import { SelectField } from '@/components/SelectField';
 import { WaitlistBox } from '@/components/WaitlistBox';
 import { Screen } from '@/components/Screen';
@@ -158,6 +160,8 @@ export default function OfferScreen() {
               {text.name ?? t('quickPost.title')}
             </AppText>
             <AppText color="textMuted">{`${offer.place.shopName} · ${offer.place.address}`}</AppText>
+            {/* US-40 (FR-TGI-02, D-129): the shop's average rating; its reviews are at the end of the page. */}
+            <VendorRatingLine testID="offer-rating" rating={offer.vendorRating} />
 
             <View
               testID="offer-price"
@@ -290,6 +294,7 @@ export default function OfferScreen() {
                 />
               </>
             ) : null}
+            <OfferReviews offerId={offer.id} />
           </>
         )}
       </View>

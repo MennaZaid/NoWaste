@@ -5,7 +5,17 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Listing } from '@/api/client';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { bagCountsText, hasEnded, isAllCollected } from '@/listings/bagCounts';
+import {
+  MARK,
+  bagCountsText,
+  charityLines,
+  hasCharityToCome,
+  hasEnded,
+  isAllCollected,
+  isDoneForCustomers,
+  isPartnerListing,
+  partnerPickupText,
+} from '@/listings/bagCounts';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
 import { categoryText } from '@/listings/perishabilityText';
@@ -25,6 +35,8 @@ export function ListingCard({ token, listing, onPress }: ListingCardProps) {
   const [now] = useState(() => Date.now());
   const ended = hasEnded(listing, now);
   const text = listingText(listing, language);
+  // D-126 (option A): the bags that went to charities, inside the offer's card.
+  const charity = charityLines(t, listing, language, now);
   const name = text.name ?? t('quickPost.title');
   // D-102: a Draft whose pickup time has passed can no longer be published.
   const status =
@@ -32,7 +44,10 @@ export function ListingCard({ token, listing, onPress }: ListingCardProps) {
       ? t('listing.draftEnded')
       : isAllCollected(listing)
         ? t('myListings.allCollected')
-        : t(`listing.status.${listing.status === 'Fully reserved' ? 'FullyReserved' : listing.status}`);
+        : // D-125: every bag went to a charity or Zakat (or was collected) and nobody is still to come.
+          isDoneForCustomers(listing) && !ended && !hasCharityToCome(listing, now)
+          ? t('myListings.allHandled')
+          : t(`listing.status.${listing.status === 'Fully reserved' ? 'FullyReserved' : listing.status}`);
 
   return (
     <Pressable
@@ -63,11 +78,31 @@ export function ListingCard({ token, listing, onPress }: ListingCardProps) {
           {t('myListings.pickupEnds', { time: formatDateTime(listing.pickupEnd, language) })}
         </AppText>
         <AppText variant="caption">{t('listing.egp', { amount: listing.price })}</AppText>
-        {/* FR-RES-09 (D-101, D-102): taken, collected, waiting or not collected. */}
-        {listing.status !== 'Draft' && listing.reservations !== undefined ? (
-          <AppText testID={`my-listing-reserved-${listing.id}`} variant="caption" color="primary">
-            {bagCountsText(t, listing.reservations, listing.bagsTotal)}
+        {/* FR-RES-09 (D-101, D-102): taken, collected, waiting or not collected; D-125: and sent to charity. A
+            Donation or Compost offer shows its partner instead, since customers never reserve it. */}
+        {listing.status !== 'Draft' && isPartnerListing(listing) ? (
+          <AppText testID={`my-listing-partner-${listing.id}`} variant="caption" color="primary">
+            {partnerPickupText(t, listing, language, now)}
           </AppText>
+        ) : listing.status !== 'Draft' && listing.reservations !== undefined ? (
+          <>
+            {/* D-126: when every bag went to charities, their lines say it all. */}
+            {listing.reservations.taken > 0 || charity.length === 0 ? (
+              <AppText testID={`my-listing-reserved-${listing.id}`} variant="caption" color="primary">
+                {bagCountsText(t, listing.reservations, listing.bagsTotal)}
+              </AppText>
+            ) : null}
+            {charity.map((line, index) => (
+              <AppText
+                key={line.text}
+                testID={`my-listing-charity-${listing.id}-${String(index)}`}
+                variant="caption"
+                color={line.mark === 'failed' ? 'error' : 'primary'}
+              >
+                {`${MARK[line.mark]} ${line.text}`}
+              </AppText>
+            ))}
+          </>
         ) : null}
       </View>
     </Pressable>

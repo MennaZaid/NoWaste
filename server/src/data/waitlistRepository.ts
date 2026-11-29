@@ -2,6 +2,7 @@
 // Every change to a listing's bags locks the listing row (SELECT ... FOR UPDATE), like reserving (FR-RES-07).
 import type { PoolClient } from 'pg';
 import { getPool, withTransaction } from './db.js';
+import { CUSTOMERS_CAN_GET_BAG } from './offerRepository.js';
 
 export type WaitlistStatus = 'Waiting' | 'Offered' | 'Accepted' | 'Expired' | 'Declined' | 'Left';
 
@@ -68,13 +69,17 @@ export type JoinOutcome =
   | { kind: 'bagsAvailable' }
   | { kind: 'alreadyWaiting' };
 
-/** FR-RES-06: a consumer joins when every bag of a consumer offer is reserved. */
+/**
+ * FR-RES-06: a consumer joins when every bag of a consumer offer is reserved. D-128: only while a bag can still come
+ * back to a customer (the map's D-125 rule); an offer whose bags all went to charity, Zakat or were collected is not
+ * found.
+ */
 export async function joinWaitlist(listingId: string, consumerId: string, now: Date): Promise<JoinOutcome> {
   return withTransaction(async (client) => {
     const offer = await client.query<{ bags: number }>(
       `SELECT l.bags_available AS bags FROM listings l JOIN users u ON u.id = l.vendor_id
        WHERE l.id = $1 AND l.status IN ('Active', 'Fully reserved') AND l.listing_type = 'Discounted Surplus Bag'
-         AND NOT l.unfit_for_people AND l.pickup_end > $2 AND u.status = 'Approved'
+         AND NOT l.unfit_for_people AND l.pickup_end > $2 AND u.status = 'Approved' AND ${CUSTOMERS_CAN_GET_BAG}
        FOR UPDATE OF l`,
       [listingId, now],
     );

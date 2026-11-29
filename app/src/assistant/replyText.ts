@@ -6,16 +6,13 @@ import type { AssistantReply, Offer } from '@/api/client';
 import { formatDateTime, formatTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
 
-/** Saved on the phone: whether answers are read aloud (FR-AST-02, "when the consumer chooses"). */
-export const READ_ALOUD_KEY = 'nowaste.readAloud';
-
 type Language = 'ar' | 'en';
 
 function offerName(offer: Offer, language: Language, t: TFunction): string {
   return listingText(offer, language).name ?? t('quickPost.title');
 }
 
-/** The short summary of a reply: shown first and the only part read aloud. */
+/** The short summary of a reply, shown first. */
 export function summaryOf(reply: AssistantReply, language: Language, t: TFunction): string {
   switch (reply.kind) {
     case 'results': {

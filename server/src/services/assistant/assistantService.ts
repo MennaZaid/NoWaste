@@ -30,6 +30,8 @@ export type AssistantReply =
         maxPrice: number | null;
         pickupBy: string | null;
         radiusKm: number;
+        /** D-129: the vendor rating filter. */
+        minRating: number | null;
       };
       offers: OfferView[];
     }
@@ -63,7 +65,7 @@ async function assistantRule(): Promise<AssistantRule> {
 }
 
 /** The local time zone (settings row LOCAL-TIME, D-62), for "I can pick up by 8 pm". */
-async function localTimeZone(): Promise<string> {
+export async function localTimeZone(): Promise<string> {
   const value = (await getSetting('LOCAL-TIME'))?.value as { time_zone?: unknown } | null | undefined;
   if (typeof value?.time_zone !== 'string') throw new Error('Settings row LOCAL-TIME is missing');
   return value.time_zone;
@@ -87,7 +89,7 @@ async function understand(text: string, rule: AssistantRule): Promise<AssistantI
 }
 
 /** The offer if a consumer can still buy it, or undefined. */
-async function offerIfVisible(id: string): Promise<OfferView | undefined> {
+export async function offerIfVisible(id: string): Promise<OfferView | undefined> {
   try {
     return await getOffer(id);
   } catch (error) {
@@ -100,10 +102,12 @@ async function offerIfVisible(id: string): Promise<OfferView | undefined> {
  * FR-AST-01: the map search with the filters the consumer said. A value outside the FR-RES-01 distance range, or a
  * pick-up time already passed today, is dropped like any other wrong value (D-124).
  */
-async function search(
+export async function search(
   filters: Extract<AssistantIntent, { intent: 'search' }>['filters'],
   where: { latitude: unknown; longitude: unknown },
-): Promise<AssistantReply> {
+  /** D-127: part of the offer's name (the chat's search tool). */
+  name?: string,
+): Promise<Extract<AssistantReply, { kind: 'results' }>> {
   const radius = await readRadiusSettings();
   const radiusKm =
     filters.radiusKm !== null && filters.radiusKm >= radius.minKm && filters.radiusKm <= radius.maxKm
@@ -121,6 +125,8 @@ async function search(
     maxPrice: filters.maxPrice === null ? undefined : String(filters.maxPrice),
     pickupBy: pickupBy ?? undefined,
     foodCategory: filters.foodCategory ?? undefined,
+    name,
+    minRating: filters.minRating === null ? undefined : String(filters.minRating),
   });
   return {
     kind: 'results',
@@ -129,6 +135,7 @@ async function search(
       maxPrice: filters.maxPrice,
       pickupBy,
       radiusKm: result.radius.km,
+      minRating: filters.minRating,
     },
     offers: result.offers,
   };

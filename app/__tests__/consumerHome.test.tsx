@@ -21,6 +21,10 @@ jest.mock('@/api/client', () => ({
   updateMyLanguage: jest.fn().mockResolvedValue(true),
   getNearbyOffers: jest.fn(),
   getOffer: jest.fn(),
+  // D-129: the offer page also loads the shop's reviews.
+  getOfferReviews: jest
+    .fn()
+    .mockResolvedValue({ kind: 'ok', reviews: { average: null, count: 0, reviews: [] } }),
   // US-28: the offer page also reads the no-show standing (BR-07).
   getNoShowStanding: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
   downloadListingPhoto: jest.fn().mockResolvedValue(null),

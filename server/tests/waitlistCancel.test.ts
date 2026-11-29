@@ -11,6 +11,7 @@ import { createMockPush, setPush } from '../src/adapters/push/push.js';
 import { createAccount, tokenFor } from './helpers/accounts.js';
 import {
   deleteAllUsers,
+  insertOpenReservation,
   readListingRow,
   readMockBankBalance,
   readNoShows,
@@ -70,6 +71,12 @@ const payBag = async (who: Account, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
+/** Every bag is reserved: none left, and a customer's reservation that could free one (D-128). */
+async function allBagsReserved(): Promise<void> {
+  await setBagsAvailable(listingId, 0);
+  await insertOpenReservation(listingId, (await consumer()).id);
+}
+
 const join = (who: Account) => post(app, `/listings/nearby/${listingId}/waitlist`, who.token);
 
 interface Entry {
@@ -115,7 +122,7 @@ afterAll(async () => {
 
 describe('FR-RES-06 joining and leaving the waitlist', () => {
   test('FR-RES-06 when every bag is reserved the consumer joins the waitlist; the next one is second', async () => {
-    await setBagsAvailable(listingId, 0);
+    await allBagsReserved();
     const first = await consumer();
     const second = await consumer();
 
@@ -135,7 +142,7 @@ describe('FR-RES-06 joining and leaving the waitlist', () => {
   });
 
   test('FR-RES-06 a consumer cannot join the same waitlist twice', async () => {
-    await setBagsAvailable(listingId, 0);
+    await allBagsReserved();
     const who = await consumer();
     await join(who);
 
@@ -146,7 +153,7 @@ describe('FR-RES-06 joining and leaving the waitlist', () => {
   });
 
   test('FR-RES-06 D-119 leaving the waitlist moves the others up', async () => {
-    await setBagsAvailable(listingId, 0);
+    await allBagsReserved();
     const first = await consumer();
     const second = await consumer();
     const mine = (await join(first)).body as Entry;

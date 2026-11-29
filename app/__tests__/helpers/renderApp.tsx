@@ -14,6 +14,7 @@ import QuickPostScreen from '../../app/listings/quick';
 import ListingScreen from '../../app/listings/[id]';
 import MyListingsScreen from '../../app/listings/index';
 import OpeningHoursScreen from '../../app/vendor/hours';
+import MyShopRatingsScreen from '../../app/vendor/ratings';
 import OfferScreen from '../../app/offers/[id]';
 import ReservationScreen from '../../app/reservations/[id]';
 import MyReservationsScreen from '../../app/reservations/index';
@@ -45,6 +46,7 @@ export function renderApp(initialUrl = '/') {
       'listings/[id]': ListingScreen,
       'listings/index': MyListingsScreen,
       'vendor/hours': OpeningHoursScreen,
+      'vendor/ratings': MyShopRatingsScreen,
       'offers/[id]': OfferScreen,
       'reservations/[id]': ReservationScreen,
       'reservations/index': MyReservationsScreen,

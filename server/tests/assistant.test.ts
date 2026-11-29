@@ -12,7 +12,13 @@ import { closePool, getPool } from '../src/data/db.js';
 import { getSetting } from '../src/data/settingsRepository.js';
 import { clock } from '../src/domain/clock.js';
 import { createAccount, tokenFor } from './helpers/accounts.js';
-import { deleteAllUsers, readSettingValue, setBagsAvailable, setSettingValue } from './helpers/database.js';
+import {
+  deleteAllUsers,
+  insertOpenReservation,
+  readSettingValue,
+  setBagsAvailable,
+  setSettingValue,
+} from './helpers/database.js';
 import { SHOP, createDraft, createVendor, get, post, readyToPublish } from './helpers/listings.js';
 
 const app = createApp();
@@ -23,6 +29,7 @@ const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISO
 const HERE = { latitude: SHOP.latitude, longitude: SHOP.longitude };
 
 let consumer: string;
+let consumerId: string;
 let savedAssistant: unknown;
 let heard: AssistantRequest[];
 
@@ -47,6 +54,7 @@ beforeEach(async () => {
   await deleteAllUsers();
   const account = await createAccount(app, 'consumer');
   consumer = await tokenFor(app, account.email);
+  consumerId = account.id;
 });
 
 afterEach(async () => {
@@ -86,7 +94,13 @@ describe('D-124 shared rules for the assistant', () => {
       }),
     ).toEqual({
       intent: 'search',
-      filters: { foodCategory: 'bread_and_baked_goods', maxPrice: 50, radiusKm: 3, pickupByTime: '08:30' },
+      filters: {
+        foodCategory: 'bread_and_baked_goods',
+        maxPrice: 50,
+        radiusKm: 3,
+        pickupByTime: '08:30',
+        minRating: null,
+      },
     });
     expect(
       readAssistantIntent({
@@ -98,7 +112,7 @@ describe('D-124 shared rules for the assistant', () => {
       }),
     ).toEqual({
       intent: 'search',
-      filters: { foodCategory: null, maxPrice: null, radiusKm: null, pickupByTime: null },
+      filters: { foodCategory: null, maxPrice: null, radiusKm: null, pickupByTime: null, minRating: null },
     });
   });
 
@@ -132,11 +146,30 @@ describe('D-124 shared rules for the assistant', () => {
     expect(validateAssistantText(42, 200)).toEqual({ ok: false });
   });
 
+  test('FR-AST-01 D-129 a search intent keeps a vendor rating of 1 to 5 whole stars only', () => {
+    const minRatingOf = (minRating: unknown) => {
+      const intent = readAssistantIntent({ intent: 'search', minRating });
+      return intent.intent === 'search' ? intent.filters.minRating : 'not a search';
+    };
+
+    expect(minRatingOf(4)).toBe(4);
+    expect(minRatingOf('٣')).toBe(3);
+    for (const wrong of [0, 6, 3.5, 'good', null]) expect(minRatingOf(wrong)).toBeNull();
+  });
+
+  test('FR-TGI-02 D-129 the map filters accept a vendor rating of 1 to 5 whole stars', () => {
+    const now = new Date();
+    expect(validateOfferFilters({ minRating: 4 }, now)).toMatchObject({ ok: true, value: { minRating: 4 } });
+    for (const minRating of [0, 6, 4.5, Number.NaN]) {
+      expect(validateOfferFilters({ minRating }, now)).toEqual({ ok: false, fields: ['minRating'] });
+    }
+  });
+
   test('FR-RES-01 D-124 the map filters accept a known food category', () => {
     const now = new Date();
     expect(validateOfferFilters({ foodCategory: 'cooked_meals' }, now)).toEqual({
       ok: true,
-      value: { maxPrice: null, pickupBy: null, foodCategory: 'cooked_meals' },
+      value: { maxPrice: null, pickupBy: null, foodCategory: 'cooked_meals', minRating: null },
     });
     expect(validateOfferFilters({ foodCategory: 'pizza' }, now)).toEqual({
       ok: false,
@@ -364,7 +397,9 @@ describe('FR-AST-02 D-124 questions about the offers shown and my reservations',
 
   test('FR-AST-02 D-124 D-122 a sold-out offer is answered like the map shows it: no bags left', async () => {
     const id = await offer({ foodCategory: 'cooked_meals' });
+    // D-125: sold out to customers, one of whom could still free a bag.
     await setBagsAvailable(id, 0);
+    await insertOpenReservation(id, consumerId);
     modelSays({ intent: 'offer_question', about: 'bags_left' });
 
     const response = await ask({ text: 'how many bags are left?', recentOfferIds: [id] });
@@ -376,10 +411,21 @@ describe('FR-AST-02 D-124 questions about the offers shown and my reservations',
     });
   });
 
+  test('FR-AST-02 D-124 D-125 an offer no bag can come back to (sold out, nobody to free one) is no longer available', async () => {
+    const id = await offer({ foodCategory: 'cooked_meals' });
+    await setBagsAvailable(id, 0);
+    modelSays({ intent: 'offer_question', about: 'bags_left' });
+
+    const response = await ask({ text: 'how many bags are left?', recentOfferIds: [id] });
+
+    expect(response.body).toEqual({ kind: 'offer_gone' });
+  });
+
   test('FR-AST-01 D-124 D-122 a sold-out offer is in the results after the others, as on the map', async () => {
     const soldOut = await offer({ foodCategory: 'cooked_meals', name: 'Koshari' });
     const withBags = await offer({ foodCategory: 'cooked_meals', name: 'Molokhia' });
     await setBagsAvailable(soldOut, 0);
+    await insertOpenReservation(soldOut, consumerId);
     modelSays({ intent: 'search', foodCategory: 'cooked_meals' });
 
     const response = await ask({ text: 'cooked food' });

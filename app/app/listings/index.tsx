@@ -15,7 +15,14 @@ import { ListingCard } from '@/components/ListingCard';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { hasEnded, isAllCollected } from '@/listings/bagCounts';
+import {
+  hasCharityToCome,
+  hasEnded,
+  isAllCollected,
+  isDoneForCustomers,
+  isMadeFromOffer,
+  isPartnerListing,
+} from '@/listings/bagCounts';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { colors, spacing } from '@/theme';
 
@@ -23,8 +30,16 @@ type Problem = 'unreachable' | 'unexpected';
 type Tab = 'active' | 'drafts' | 'past';
 
 function tabOf(listing: Listing, now: number): Tab {
-  // D-103: a listing whose bags were all collected needs nothing more from the vendor.
-  if (hasEnded(listing, now) || isAllCollected(listing)) return 'past';
+  // D-103: a listing whose bags were all collected needs nothing more from the vendor. D-125, D-126: nor one with
+  // nothing left for customers and no charity still to come, nor a Donation or Compost offer its partner collected.
+  if (
+    hasEnded(listing, now) ||
+    isAllCollected(listing) ||
+    (isDoneForCustomers(listing) && !hasCharityToCome(listing, now)) ||
+    (isPartnerListing(listing) && listing.handover?.partnerPickup?.status === 'Completed')
+  ) {
+    return 'past';
+  }
   return listing.status === 'Draft' ? 'drafts' : 'active';
 }
 
@@ -43,7 +58,10 @@ export default function MyListingsScreen() {
   const [now] = useState(() => Date.now());
   const byTab = useMemo(() => {
     const groups: Record<Tab, Listing[]> = { active: [], drafts: [], past: [] };
-    for (const listing of listings ?? []) groups[tabOf(listing, now)].push(listing);
+    // D-126: a Donation made from an offer is shown inside that offer's card, not as its own card.
+    for (const listing of listings ?? []) {
+      if (!isMadeFromOffer(listing)) groups[tabOf(listing, now)].push(listing);
+    }
     groups.active.sort((a, b) => Date.parse(a.pickupEnd) - Date.parse(b.pickupEnd));
     groups.past.sort((a, b) => Date.parse(b.pickupEnd) - Date.parse(a.pickupEnd));
     return groups;

@@ -4,11 +4,13 @@ import { getOffer, getOfferPhoto, nearbyOffers } from '../../services/routing-fe
 
 /**
  * GET /listings/nearby?latitude&longitude&radiusKm, with the optional D-87 filters maxPrice and pickupBy and the D-124
- * filter foodCategory
+ * filter foodCategory, the D-127 filter name and the D-129 filter minRating
  */
 export const nearbyOffersHandler: RequestHandler = async (req, res) => {
-  const { latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory } = req.query;
-  res.json(await nearbyOffers({ latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory }));
+  const { latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory, name, minRating } = req.query;
+  res.json(
+    await nearbyOffers({ latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory, name, minRating }),
+  );
 };
 
 /** GET /listings/nearby/:id: the product page. */

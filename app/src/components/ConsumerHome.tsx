@@ -6,8 +6,8 @@
 // IF-HW-03 / IF-HW-04: the app asks for the location; if it is refused, it says that nearby search needs it and shows
 // offers around central Cairo (D-65, part of TBD-3), with a button to ask again.
 // D-87 (US-26 filters): a maximum price and an "I can pick up by" time, checked with the shared rules the server also
-// applies; they work together, stay when the distance changes and can be cleared. The vendor rating filter waits for
-// ratings (a later story). D-88: the distance and the two filters are chips over the map; each chip opens a pop-up sheet
+// applies; they work together, stay when the distance changes and can be cleared. D-129 (US-40): a vendor rating
+// filter, "4★ and up" or "3★ and up" (shops with no rating yet are left out while it is on). D-88: the distance and the two filters are chips over the map; each chip opens a pop-up sheet
 // with its control, price and time are applied with Apply, and the list starts at about a third of the screen.
 // D-124: a food-type filter (one category), so the map finds what the assistant finds; and an "Ask" chip that opens the
 // AI assistant (US-36, US-37).
@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   FOOD_CATEGORIES,
+  RATING_FILTER_CHOICES,
   ramadanHighlight,
   validateOfferFilters,
   type FoodCategory,
@@ -26,6 +27,7 @@ import {
 } from '@nowaste/shared';
 import { getNearbyOffers, getRamadan, type Offer, type RamadanView, type SearchRadius } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
+import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { parseAmount } from '@/listings/formHelpers';
@@ -47,9 +49,9 @@ import { TextField } from './TextField';
 type Located = 'asking' | 'found' | 'denied';
 type Problem = 'unreachable' | 'unexpected';
 
-const NO_FILTERS: OfferFilters = { maxPrice: null, pickupBy: null, foodCategory: null };
+const NO_FILTERS: OfferFilters = { maxPrice: null, pickupBy: null, foodCategory: null, minRating: null };
 
-type Sheet = 'distance' | 'price' | 'pickup' | 'food';
+type Sheet = 'distance' | 'price' | 'pickup' | 'food' | 'rating';
 
 // US-45 (D-107): Ramadan mode is remembered on this phone.
 export const RAMADAN_MODE_KEY = 'nowaste.ramadanMode';
@@ -112,6 +114,7 @@ export function ConsumerHome() {
   const [priceError, setPriceError] = useState(false);
   const [pickupError, setPickupError] = useState(false);
   const [foodDraft, setFoodDraft] = useState<FoodCategory | null>(null);
+  const [ratingDraft, setRatingDraft] = useState<number | null>(null);
   // US-45 (FR-TGI-08, D-107): Ramadan mode and the iftar and suhoor times the administrator set.
   const [ramadanOn, setRamadanOn] = useState(false);
   const [ramadan, setRamadan] = useState<RamadanView | null>(null);
@@ -172,13 +175,14 @@ export function ConsumerHome() {
       const mine = ++request.current;
       setLoading(true);
       setProblem(null);
-      const { maxPrice, pickupBy, foodCategory } = filtersRef.current;
+      const { maxPrice, pickupBy, foodCategory, minRating } = filtersRef.current;
       const result = await getNearbyOffers(token, {
         ...at,
         radiusKm,
         ...(maxPrice === null ? {} : { maxPrice }),
         ...(pickupBy === null ? {} : { pickupBy }),
         ...(foodCategory === null ? {} : { foodCategory }),
+        ...(minRating === null ? {} : { minRating }),
       });
       if (mine !== request.current) return;
       setLoading(false);
@@ -249,6 +253,7 @@ export function ConsumerHome() {
     setPriceText(filters.maxPrice === null ? '' : String(filters.maxPrice));
     setPickupDraft(filters.pickupBy);
     setFoodDraft(filters.foodCategory);
+    setRatingDraft(filters.minRating);
     setPriceError(false);
     setPickupError(false);
     setSheet(next);
@@ -286,24 +291,36 @@ export function ConsumerHome() {
     }
   }
 
+  /** D-129: the vendor rating filter, or none. */
+  function applyRating() {
+    setSheet(null);
+    if (ratingDraft !== filtersRef.current.minRating) {
+      applyFilters({ ...filtersRef.current, minRating: ratingDraft });
+    }
+  }
+
   /** Clear in one sheet: removes only that filter. */
-  function clearOne(which: 'price' | 'pickup' | 'food') {
+  function clearOne(which: 'price' | 'pickup' | 'food' | 'rating') {
     setSheet(null);
     setPriceError(false);
     setPickupError(false);
     if (which === 'price') setPriceText('');
     else if (which === 'pickup') setPickupDraft(null);
-    else setFoodDraft(null);
+    else if (which === 'food') setFoodDraft(null);
+    else setRatingDraft(null);
     const next =
       which === 'price'
         ? { ...filters, maxPrice: null }
         : which === 'pickup'
           ? { ...filters, pickupBy: null }
-          : { ...filters, foodCategory: null };
+          : which === 'food'
+            ? { ...filters, foodCategory: null }
+            : { ...filters, minRating: null };
     if (
       next.maxPrice !== filters.maxPrice ||
       next.pickupBy !== filters.pickupBy ||
-      next.foodCategory !== filters.foodCategory
+      next.foodCategory !== filters.foodCategory ||
+      next.minRating !== filters.minRating
     ) {
       applyFilters(next);
     }
@@ -313,6 +330,7 @@ export function ConsumerHome() {
     setPriceText('');
     setPickupDraft(null);
     setFoodDraft(null);
+    setRatingDraft(null);
     setPriceError(false);
     setPickupError(false);
     applyFilters(NO_FILTERS);
@@ -321,7 +339,12 @@ export function ConsumerHome() {
   const activeFilters =
     (filters.maxPrice === null ? 0 : 1) +
     (filters.pickupBy === null ? 0 : 1) +
-    (filters.foodCategory === null ? 0 : 1);
+    (filters.foodCategory === null ? 0 : 1) +
+    (filters.minRating === null ? 0 : 1);
+  const ratingValue =
+    filters.minRating === null
+      ? t('offers.filters.anyRating')
+      : t('offers.filters.atLeast', { stars: localDigits(filters.minRating, language) });
   const foodValue =
     filters.foodCategory === null ? t('offers.filters.anyFood') : t(`foodCategories.${filters.foodCategory}`);
   const priceValue =
@@ -428,6 +451,16 @@ export function ConsumerHome() {
             active={filters.foodCategory !== null}
             onPress={() => {
               openSheet('food');
+            }}
+          />
+          {/* D-129: the vendor rating filter (SRS 4.4). */}
+          <Chip
+            testID="offers-chip-rating"
+            text={filters.minRating === null ? t('offers.filters.ratingChip') : ratingValue}
+            accessibilityLabel={t('offers.pair', { first: t('offers.filters.ratingLabel'), second: ratingValue })}
+            active={filters.minRating !== null}
+            onPress={() => {
+              openSheet('rating');
             }}
           />
           {/* D-124: the AI assistant (US-36, US-37), a second way to search. */}
@@ -579,6 +612,45 @@ export function ConsumerHome() {
           </View>
           <View style={styles.sheetButton}>
             <Button label={t('offers.filters.apply')} onPress={applyFood} />
+          </View>
+        </View>
+      </FilterSheet>
+
+      <FilterSheet
+        visible={sheet === 'rating'}
+        title={t('offers.filters.ratingLabel')}
+        closeLabel={t('offers.filters.done')}
+        onClose={() => {
+          setSheet(null);
+        }}
+      >
+        <OptionList<string>
+          testID="offers-rating"
+          label={t('offers.filters.ratingLabel')}
+          options={RATING_FILTER_CHOICES.map((stars) => ({
+            value: String(stars),
+            label: t('offers.filters.atLeast', { stars: localDigits(stars, language) }),
+          }))}
+          selected={ratingDraft === null ? [] : [String(ratingDraft)]}
+          onToggle={(value) => {
+            setRatingDraft(Number(value));
+          }}
+        />
+        <AppText variant="caption" color="textMuted">
+          {t('offers.filters.ratingHint')}
+        </AppText>
+        <View style={styles.sheetButtons}>
+          <View style={styles.sheetButton}>
+            <Button
+              variant="secondary"
+              label={t('offers.filters.clearOne')}
+              onPress={() => {
+                clearOne('rating');
+              }}
+            />
+          </View>
+          <View style={styles.sheetButton}>
+            <Button label={t('offers.filters.apply')} onPress={applyRating} />
           </View>
         </View>
       </FilterSheet>

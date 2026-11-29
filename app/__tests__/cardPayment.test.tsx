@@ -29,6 +29,10 @@ jest.mock('@/api/client', () => ({
   updateMyLanguage: jest.fn().mockResolvedValue(true),
   getNearbyOffers: jest.fn(),
   getOffer: jest.fn(),
+  // D-129: the offer page also loads the shop's reviews.
+  getOfferReviews: jest
+    .fn()
+    .mockResolvedValue({ kind: 'ok', reviews: { average: null, count: 0, reviews: [] } }),
   getCategoryHours: jest.fn().mockResolvedValue({
     kind: 'ok',
     hours: { highlyPerishableMaxHours: 6, shortLifeMaxHours: 48 },

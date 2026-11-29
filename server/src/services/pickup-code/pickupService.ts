@@ -2,7 +2,8 @@
 // (FR-RES-10, E-RES-03, US-33), decision D-101. verify shows which reservation it is and changes nothing; complete hands
 // the bag over (Completed, the code Used). A code works only from the pickup start (and the no-card slot start) until
 // the pickup end; a wrong, used or ended code gives 409 E-RES-03 with the reason. The digits come from BR-09.
-// US-22 (D-110): the same screen takes a charity's code for a Donation; the answer then has `partnerPickup`.
+// US-22 (D-110): the same screen takes a charity's code for a Donation; the answer then has `partnerPickup`. D-126:
+// on a consumer offer it also takes the code of a Donation made from it, which hands over that Donation.
 import { parsePickupCode } from '@nowaste/shared';
 import { clock } from '../../domain/clock.js';
 import { SrsError } from '../../domain/errors.js';
@@ -17,6 +18,7 @@ import {
 import { ownListing } from '../listing/listingService.js';
 import { pickupView, type PartnerPickupView } from '../partner-offer/partnerOfferService.js';
 import { releaseExpiredHolds } from '../reservation/reservationService.js';
+import { notifyRateVendor } from '../notification/notificationService.js';
 
 export interface ReservationPickupView {
   reservation: { id: string; number: number; method: 'card' | 'no-card'; status: string };
@@ -89,7 +91,7 @@ async function partnerAnswer(listingId: string): Promise<PartnerPickupAnswer> {
 /** POST /listings/:id/pickups/verify {code}: which reservation the code belongs to (nothing changes). */
 export async function verifyPickup(vendorId: string, listingId: string, input: unknown): Promise<PickupView> {
   const usable = await usableCode(vendorId, listingId, input);
-  if (usable.kind === 'partner') return partnerAnswer(listingId);
+  if (usable.kind === 'partner') return partnerAnswer(usable.match.listingId);
   return toView(usable.match, usable.match.status);
 }
 
@@ -102,8 +104,10 @@ export async function completePickupByCode(
   const usable = await usableCode(vendorId, listingId, input);
   if (usable.kind === 'partner') {
     if (!(await completePartnerPickup(usable.match.offerId, clock.now()))) throw refuse('already_used');
-    return partnerAnswer(listingId);
+    return partnerAnswer(usable.match.listingId);
   }
   if (!(await completePickup(usable.match.reservationId, clock.now()))) throw refuse('already_used');
+  // US-40 (FR-TGI-01, D-129): the consumer is asked to rate the vendor.
+  await notifyRateVendor(usable.match.reservationId);
   return toView(usable.match, 'Completed');
 }

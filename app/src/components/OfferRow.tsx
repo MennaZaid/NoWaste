@@ -10,6 +10,7 @@ import { listingText } from '@/listings/listingText';
 import { colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { ListingPhoto } from './ListingPhoto';
+import { VendorRatingLine } from './RatingStars';
 
 export function OfferRow({
   token,
@@ -64,6 +65,8 @@ export function OfferRow({
         <AppText color="primary" variant="label">
           {price}
         </AppText>
+        {/* US-40 (FR-TGI-02, D-129): the shop's rating, the same on all its offers. */}
+        <VendorRatingLine testID={`offer-rating-${offer.id}`} rating={offer.vendorRating} />
         {/* D-122 (US-29): a sold-out offer stays on the list, so the consumer can join its waitlist. */}
         {offer.bagsAvailable === 0 ? (
           <AppText testID={`offer-sold-out-${offer.id}`} variant="caption" color="error">

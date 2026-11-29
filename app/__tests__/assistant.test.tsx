@@ -1,22 +1,24 @@
-// D-124 the AI assistant on the app (US-36 FR-AST-01, US-37 FR-AST-02, E-AST-01, E-AST-02, NFR-06) and the food-type
-// filter on the map (FR-RES-01). The consumer types or taps an example; the server's data is worded from the i18n texts;
-// results are the same offer rows as the map; read aloud speaks only the summary with the phone's voice when switched
-// on. The API, the location and expo-speech are mocked.
+// The AI assistant on the app as a grounded chat (decision D-127, replacing the D-124 screen; US-36 FR-AST-01, US-37
+// FR-AST-02, E-AST-02, NFR-05a, NFR-06) and the food-type filter on the map (FR-RES-01, D-124). The consumer types or
+// taps an example; the app sends the conversation so far and the offers already shown; the model's words are labelled
+// an AI answer, with "check the details", and the offers it is about are the same offer rows as the map. D-130: no
+// read aloud; the text box is lifted above the keyboard; New chat; Try again. The API and the location are mocked.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Location from 'expo-location';
-import * as Speech from 'expo-speech';
-import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import {
-  askAssistant,
+  chatWithAssistant,
   getMe,
   getNearbyOffers,
   getOffer,
-  type AssistantReply,
+  type ChatReply,
   type Offer,
-  type Reservation,
 } from '@/api/client';
 import { TOKEN_KEY } from '@/auth/tokenStorage';
+import { keyboardOverlap, useKeyboardOverlap } from '@/components/useKeyboardOverlap';
+import en from '../src/i18n/en.json';
+import ar from '../src/i18n/ar.json';
 import { renderApp } from './helpers/renderApp';
 
 jest.mock('@/api/client', () => ({
@@ -26,10 +28,14 @@ jest.mock('@/api/client', () => ({
   updateMyLanguage: jest.fn().mockResolvedValue(true),
   getNearbyOffers: jest.fn(),
   getOffer: jest.fn(),
-  askAssistant: jest.fn(),
+  // D-129: the offer page also loads the shop's reviews.
+  getOfferReviews: jest
+    .fn()
+    .mockResolvedValue({ kind: 'ok', reviews: { average: null, count: 0, reviews: [] } }),
+  chatWithAssistant: jest.fn(),
   getNoShowStanding: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
   downloadListingPhoto: jest.fn().mockResolvedValue(null),
-  // D-121 / D-117 (Menna, US-34, US-29): the consumer home now shows the bell and the waitlist banner.
+  // D-121 / D-117 (Menna, US-34, US-29): the consumer home shows the bell and the waitlist banner.
   getNotifications: jest.fn().mockResolvedValue({ kind: 'ok', notifications: [], unreadCount: 0 }),
   getMyWaitlist: jest.fn().mockResolvedValue({ kind: 'ok', entries: [] }),
 }));
@@ -40,9 +46,10 @@ jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
 }));
 
-jest.mock('expo-speech', () => ({
-  speak: jest.fn(),
-  stop: jest.fn().mockResolvedValue(undefined),
+// D-130: the keyboard's overlap is measured on the phone; here the test says how much the keyboard covers.
+jest.mock('@/components/useKeyboardOverlap', () => ({
+  ...jest.requireActual<typeof import('@/components/useKeyboardOverlap')>('@/components/useKeyboardOverlap'),
+  useKeyboardOverlap: jest.fn(() => 0),
 }));
 
 const store = (SecureStore as unknown as { __secureStore: Map<string, string> }).__secureStore;
@@ -50,8 +57,8 @@ const mocked = {
   getMe: jest.mocked(getMe),
   nearby: jest.mocked(getNearbyOffers),
   offer: jest.mocked(getOffer),
-  ask: jest.mocked(askAssistant),
-  speak: jest.mocked(Speech.speak),
+  chat: jest.mocked(chatWithAssistant),
+  keyboard: jest.mocked(useKeyboardOverlap),
   permission: jest.mocked(Location.requestForegroundPermissionsAsync),
   position: jest.mocked(Location.getCurrentPositionAsync),
 };
@@ -63,25 +70,25 @@ function offer(overrides: Partial<Offer> = {}): Offer {
   return {
     id: 'o1',
     nameAr: null,
-    nameEn: 'Baladi bread',
+    nameEn: 'Cinnamon Roll',
     descriptionAr: null,
-    descriptionEn: 'Fresh bread',
+    descriptionEn: 'Fresh rolls',
     sourceLanguage: 'en',
     foodType: 'Bread',
     foodCategory: 'bread_and_baked_goods',
     isQuickPost: false,
     bagsAvailable: 3,
     originalValue: 60,
-    price: 30,
+    price: 25,
     pickupStart: '2026-11-01T11:00:00.000Z',
     pickupEnd: '2026-11-01T13:00:00.000Z',
     distanceMeters: 800,
     place: {
       key: 'b1',
       branchId: 'b1',
-      shopName: 'Fatma Bakery',
-      branchName: 'Fatma Bakery',
-      address: '12 Tahrir Street, Dokki',
+      shopName: 'Maryam Bakery',
+      branchName: 'Maryam Bakery',
+      address: 'New Cairo',
       latitude: 30.04,
       longitude: 31.21,
     },
@@ -89,18 +96,13 @@ function offer(overrides: Partial<Offer> = {}): Offer {
   };
 }
 
-const BREAD = offer();
-const CAKE = offer({ id: 'o2', nameEn: 'Cake', price: 45, bagsAvailable: 1 });
+const ROLL = offer();
+const SALAD = offer({ id: 'o2', nameEn: 'Grilled Chicken Salad', price: 60, bagsAvailable: 2 });
 
-const RESULTS: AssistantReply = {
-  kind: 'results',
-  filters: { foodCategory: 'bread_and_baked_goods', maxPrice: 50, pickupBy: null, radiusKm: 10 },
-  offers: [BREAD, CAKE],
-};
-
-function reply(value: AssistantReply) {
-  return { kind: 'ok' as const, reply: value };
-}
+const answer = (text: string, offers: Offer[] = []): { kind: 'ok'; reply: ChatReply } => ({
+  kind: 'ok',
+  reply: { kind: 'answer', text, offers },
+});
 
 function signedIn(language: 'en' | 'ar' = 'en') {
   store.set(TOKEN_KEY, 'consumer-token');
@@ -118,239 +120,221 @@ beforeEach(async () => {
   mocked.permission.mockResolvedValue({ status: 'granted' } as Location.LocationPermissionResponse);
   mocked.position.mockResolvedValue({ coords: HERE } as Location.LocationObject);
   mocked.nearby.mockImplementation((_token, query) =>
-    Promise.resolve({ kind: 'ok', radius: { ...RADIUS, km: query.radiusKm ?? 10 }, offers: [BREAD] }),
+    Promise.resolve({ kind: 'ok', radius: { ...RADIUS, km: query.radiusKm ?? 10 }, offers: [ROLL] }),
   );
-  mocked.offer.mockResolvedValue({ kind: 'ok', offer: { ...BREAD, distanceMeters: null } });
-  mocked.ask.mockResolvedValue(reply(RESULTS));
+  mocked.offer.mockResolvedValue({ kind: 'ok', offer: { ...ROLL, distanceMeters: null } });
+  mocked.chat.mockResolvedValue(answer('Cinnamon Roll is 25 EGP, pickup until 13:00.', [ROLL]));
+  mocked.keyboard.mockReturnValue(0);
 });
 
 /** Opens the assistant from the consumer home, as a consumer does. */
 async function openAssistant() {
   const app = await renderApp('/home');
   await screen.findByTestId('home-consumer');
-  await fireEvent.press(await screen.findByRole('button', { name: AskLabel() }));
+  await fireEvent.press(await screen.findByRole('button', { name: askLabel() }));
   await screen.findByTestId('assistant');
   return app;
 }
 
-const AskLabel = () => (screen.queryByText('اسأل المساعد') === null ? 'Ask the assistant' : 'اسأل المساعد');
+const askLabel = () =>
+  screen.queryByText(ar.assistant.open) === null ? en.assistant.open : ar.assistant.open;
 
 async function type(words: string) {
-  await fireEvent.changeText(screen.getByLabelText('Your request'), words);
-  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+  await fireEvent.changeText(screen.getByLabelText(en.assistant.textLabel), words);
+  await fireEvent.press(screen.getByRole('button', { name: en.assistant.send }));
 }
 
-const lastAsk = () => mocked.ask.mock.calls.at(-1)?.[1];
+const lastChat = () => mocked.chat.mock.calls.at(-1)?.[1];
 
-describe('FR-AST-01 D-124 typed search', () => {
-  test('FR-AST-01 D-124 the map has an "Ask the assistant" button that opens the assistant with examples', async () => {
+describe('FR-AST-01 D-127 the chat', () => {
+  test('FR-AST-01 D-127 the map has an "Ask the assistant" button that opens the chat with examples', async () => {
     const app = await renderApp('/home');
     await screen.findByTestId('home-consumer');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ask the assistant' }));
+    await fireEvent.press(await screen.findByRole('button', { name: en.assistant.open }));
 
     await waitFor(() => {
       expect(app.getPathname()).toBe('/assistant');
     });
-    expect(await screen.findByRole('button', { name: 'Food near me' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'What is my pickup code?' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: en.assistant.starters.nearMe })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: en.assistant.starters.myCode })).toBeOnTheScreen();
   });
 
-  test('FR-AST-01 D-124 an example sends its words with the location, and the results are offer rows with what was understood', async () => {
+  test('FR-AST-01 NFR-05a D-127 a message is answered in the AI’s words, labelled, with the real offer cards', async () => {
     const app = await openAssistant();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Food under 50 pounds' }));
+    await type('Cinnamon');
 
-    expect(lastAsk()).toEqual({ text: 'Food under 50 pounds', ...HERE, recentOfferIds: [] });
-    expect(
-      await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.'),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Searching for: Bread and baked goods · Up to 50 EGP · Within 10 km'),
-    ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Cake, 45 EGP' }));
+    expect(lastChat()).toEqual({
+      messages: [{ role: 'user', text: 'Cinnamon' }],
+      ...HERE,
+      shownOfferIds: [],
+    });
+    expect(await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.')).toBeOnTheScreen();
+    expect(screen.getByTestId('assistant-ai-label-1')).toHaveTextContent(en.assistant.aiLabel);
+    expect(screen.getByText(en.assistant.checkDetails)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cinnamon Roll, 25 EGP' }));
     await waitFor(() => {
-      expect(app.getPathname()).toBe('/offers/o2');
+      expect(app.getPathname()).toBe('/offers/o1');
     });
   });
 
-  test('FR-AST-01 D-124 typed words are sent trimmed; empty text is not sent', async () => {
+  test('FR-AST-02 D-127 the next message sends the conversation so far and the offers already shown', async () => {
+    await openAssistant();
+    await type('Cinnamon');
+    await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.');
+    mocked.chat.mockResolvedValue(answer('The salad is 60 EGP, the roll 25 EGP.', [SALAD, ROLL]));
+
+    await type('What is the difference with the salad?');
+
+    expect(lastChat()).toEqual({
+      messages: [
+        { role: 'user', text: 'Cinnamon' },
+        { role: 'assistant', text: 'Cinnamon Roll is 25 EGP, pickup until 13:00.' },
+        { role: 'user', text: 'What is the difference with the salad?' },
+      ],
+      ...HERE,
+      shownOfferIds: ['o1'],
+    });
+    expect(await screen.findByText('The salad is 60 EGP, the roll 25 EGP.')).toBeOnTheScreen();
+  });
+
+  test('FR-AST-01 D-127 an example is sent as a message; empty text is not sent', async () => {
     await openAssistant();
 
     await type('   ');
-    expect(await screen.findByText('Type a request of up to 200 characters.')).toBeOnTheScreen();
-    expect(mocked.ask).not.toHaveBeenCalled();
+    expect(mocked.chat).not.toHaveBeenCalled();
 
-    await type('  bread near me  ');
-    expect(lastAsk()).toMatchObject({ text: 'bread near me' });
-    expect(await screen.findByText('bread near me')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: en.assistant.starters.cheap }));
+    expect(lastChat()).toMatchObject({ messages: [{ role: 'user', text: en.assistant.starters.cheap }] });
   });
 
-  test('FR-AST-01 D-124 no offers found says so', async () => {
-    mocked.ask.mockResolvedValue(reply({ ...RESULTS, offers: [] } as AssistantReply));
+  test('NFR-05 D-127 an answer the server did not show is replaced by a fixed text, with the offer cards', async () => {
+    mocked.chat.mockResolvedValue({ kind: 'ok', reply: { kind: 'filtered', offers: [ROLL] } });
     await openAssistant();
 
-    await type('sushi');
+    await type('Is it ok to eat?');
 
-    expect(
-      await screen.findByText('No offers found within 10 km. Try another request or open the map.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(en.assistant.filtered)).toBeOnTheScreen();
+    expect(screen.queryByTestId('assistant-ai-label-1')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cinnamon Roll, 25 EGP' })).toBeOnTheScreen();
   });
 
-  test('FR-AST-01 D-124 a request that is not understood asks to say it another way', async () => {
-    mocked.ask.mockResolvedValue(reply({ kind: 'not_understood' }));
+  test('FR-AST-01 D-127 no words from the AI asks to say it another way', async () => {
+    mocked.chat.mockResolvedValue({ kind: 'ok', reply: { kind: 'not_understood', offers: [] } });
     await openAssistant();
 
-    await type('tell me a joke');
+    await type('hmm');
 
-    expect(
-      await screen.findByText('Sorry, I did not understand. Try saying it another way, or tap an example.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(en.assistant.notUnderstood)).toBeOnTheScreen();
   });
 
-  test('E-AST-02 D-124 when the assistant is unavailable it says so and opens the map', async () => {
-    mocked.ask.mockResolvedValue({ kind: 'unavailable' });
+  test('E-AST-02 D-127 when the assistant is unavailable it says so and opens the map', async () => {
+    mocked.chat.mockResolvedValue({ kind: 'unavailable' });
     const app = await openAssistant();
 
     await type('bread');
 
-    expect(await screen.findByTestId('assistant-unavailable')).toHaveTextContent(
-      'The assistant is not available right now. You can still find food on the map.',
-      { exact: false },
-    );
-    await fireEvent.press(screen.getByRole('button', { name: 'Open the map' }));
+    expect(await screen.findByText(en.assistant.unavailable)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: en.assistant.openMap }));
     await waitFor(() => {
       expect(app.getPathname()).toBe('/home');
     });
   });
 });
 
-describe('FR-AST-02 D-124 questions about the offers shown and my reservations', () => {
-  test('FR-AST-02 D-124 a question after a search sends the offers shown and words the answer', async () => {
+describe('FR-AST-01 D-130 the chat screen', () => {
+  test('FR-AST-02 D-130 there is no read-aloud switch', async () => {
     await openAssistant();
-    await type('bread under 50');
-    await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.');
-    mocked.ask.mockResolvedValue(reply({ kind: 'answer', about: 'bags_left', offer: CAKE }));
+    await type('Cinnamon');
+    await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.');
 
-    await type('how many bags are left in the second one?');
-
-    expect(lastAsk()).toMatchObject({ recentOfferIds: ['o1', 'o2'] });
-    expect(await screen.findByText('Cake: bags left: 1.')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(JSON.stringify(en.assistant)).not.toMatch(/aloud|hear/i);
   });
 
-  test('E-AST-01 D-124 when several offers could be meant, tapping one asks about that one', async () => {
+  test('FR-AST-01 D-130 the text box is lifted above the keyboard by the part the keyboard covers', async () => {
+    mocked.keyboard.mockReturnValue(320);
     await openAssistant();
-    await type('bread under 50');
-    await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.');
-    mocked.ask.mockResolvedValueOnce(reply({ kind: 'choose', about: 'price', offers: [BREAD, CAKE] }));
-    mocked.ask.mockResolvedValueOnce(reply({ kind: 'answer', about: 'price', offer: CAKE }));
 
-    await type('how much is it?');
-    const choice = await screen.findByTestId('assistant-reply-3');
-    expect(within(choice).getByText('Which offer do you mean? Tap one.')).toBeOnTheScreen();
-    await fireEvent.press(within(choice).getByRole('button', { name: 'Cake, 45 EGP' }));
-
-    expect(lastAsk()).toMatchObject({ text: 'how much is it?', recentOfferIds: ['o2'] });
-    expect(await screen.findByText('Cake: 45 EGP per bag.')).toBeOnTheScreen();
+    expect(screen.getByTestId('assistant')).toHaveStyle({ paddingBottom: 320 });
+    expect(screen.getByLabelText(en.assistant.textLabel)).toBeOnTheScreen();
   });
 
-  test('FR-AST-02 D-124 "my pickup code" shows the code, or when it will appear', async () => {
-    const listing = {
-      id: 'o1',
-      nameAr: null,
-      nameEn: 'Baladi bread',
-      sourceLanguage: 'en' as const,
-      price: 30,
-      pickupStart: BREAD.pickupStart,
-      pickupEnd: BREAD.pickupEnd,
-      shopName: 'Fatma Bakery',
-      address: '12 Tahrir Street, Dokki',
-    };
-    const reservation = (id: string, pickupCode: string | null, name: string): Reservation => ({
-      id,
-      method: 'no-card',
-      status: 'Held',
-      holdExpiresAt: null,
-      slotStart: null,
-      checkedIn: false,
-      pickupCode,
-      createdAt: '2026-11-01T10:00:00.000Z',
-      listing: { ...listing, nameEn: name },
-    });
-    mocked.ask.mockResolvedValue(
-      reply({
-        kind: 'reservations',
-        reservations: [reservation('r1', '123456', 'Baladi bread'), reservation('r2', null, 'Cake')],
+  test('FR-AST-01 D-130 only the covered part counts, and nothing when the keyboard is below the screen', () => {
+    expect(keyboardOverlap(800, 500)).toBe(300);
+    expect(keyboardOverlap(480, 500)).toBe(0);
+  });
+
+  test('FR-AST-01 D-130 "Thinking…" shows while the answer comes', async () => {
+    let finish: (value: Awaited<ReturnType<typeof chatWithAssistant>>) => void = () => undefined;
+    mocked.chat.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
       }),
     );
     await openAssistant();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'What is my pickup code?' }));
+    await type('Cinnamon');
 
-    expect(
-      await screen.findByText(
-        'Baladi bread: your pickup code is 123456. Cake: your pickup code appears when your pickup time starts.',
-      ),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(en.assistant.thinking)).toBeOnTheScreen();
+    finish(answer('Cinnamon Roll is 25 EGP.', [ROLL]));
+    expect(await screen.findByText('Cinnamon Roll is 25 EGP.')).toBeOnTheScreen();
+    expect(screen.queryByText(en.assistant.thinking)).toBeNull();
   });
 
-  test('FR-AST-02 D-124 a question before any search asks to search first', async () => {
-    mocked.ask.mockResolvedValue(reply({ kind: 'needs_offer' }));
+  test('FR-AST-02 D-130 New chat forgets the conversation and the offers shown', async () => {
     await openAssistant();
+    await type('Cinnamon');
+    await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.');
 
-    await type('how much is it?');
+    await fireEvent.press(screen.getByRole('button', { name: en.assistant.newChat }));
 
-    expect(
-      await screen.findByText('Search for food first, then ask about one of the offers.'),
-    ).toBeOnTheScreen();
+    expect(screen.queryByText('Cinnamon Roll is 25 EGP, pickup until 13:00.')).toBeNull();
+    expect(screen.getByRole('button', { name: en.assistant.starters.nearMe })).toBeOnTheScreen();
+    await type('Bread?');
+    expect(lastChat()).toEqual({ messages: [{ role: 'user', text: 'Bread?' }], ...HERE, shownOfferIds: [] });
+  });
+
+  test('E-AST-02 D-131 when the AI is only busy, it says how long to wait, and Try again sends it again', async () => {
+    mocked.chat.mockResolvedValueOnce({ kind: 'busy', retryAfterSeconds: 12 });
+    await openAssistant();
+    await type('Cinnamon');
+
+    await screen.findByTestId('assistant-busy-notice');
+    expect(screen.getByText('The assistant is busy right now. Try again in 12 seconds.')).toBeOnTheScreen();
+    expect(screen.queryByText(en.assistant.unavailable)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: en.assistant.tryAgain }));
+    expect(await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.')).toBeOnTheScreen();
+  });
+
+  test('E-AST-02 D-130 a message that failed is sent again with Try again, and shown once', async () => {
+    mocked.chat.mockResolvedValueOnce({ kind: 'unreachable' });
+    await openAssistant();
+    await type('Cinnamon');
+
+    await fireEvent.press(await screen.findByRole('button', { name: en.assistant.tryAgain }));
+
+    expect(await screen.findByText('Cinnamon Roll is 25 EGP, pickup until 13:00.')).toBeOnTheScreen();
+    expect(mocked.chat).toHaveBeenCalledTimes(2);
+    expect(lastChat()).toMatchObject({ messages: [{ role: 'user', text: 'Cinnamon' }] });
+    expect(screen.getAllByText('Cinnamon')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: en.assistant.tryAgain })).toBeNull();
   });
 });
 
-describe('FR-AST-02 D-124 read aloud when the consumer chooses', () => {
-  test('FR-AST-02 D-124 answers are not read aloud until the switch is on', async () => {
-    await openAssistant();
-
-    await type('bread');
-    await screen.findByText('Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.');
-
-    expect(screen.getByLabelText('Read answers aloud')).toHaveProp('value', false);
-    expect(mocked.speak).not.toHaveBeenCalled();
-  });
-
-  test('FR-AST-02 D-124 with the switch on, only the summary is spoken, in English; the choice is saved', async () => {
-    await openAssistant();
-
-    await fireEvent(screen.getByLabelText('Read answers aloud'), 'valueChange', true);
-    await type('bread');
-
-    await waitFor(() => {
-      expect(mocked.speak).toHaveBeenCalledWith(
-        'Offers found: 2, within 10 km. First: Baladi bread, 30 EGP.',
-        { language: 'en-US' },
-      );
-    });
-    expect(await AsyncStorage.getItem('nowaste.readAloud')).toBe('on');
-  });
-});
-
-describe('NFR-06 D-124 the assistant in Arabic', () => {
-  test('NFR-06 D-124 Arabic examples, an Arabic answer read in Arabic, right-to-left', async () => {
+describe('NFR-06 D-127 the assistant in Arabic', () => {
+  test('NFR-06 D-127 Arabic examples, an Arabic answer, right-to-left', async () => {
     await AsyncStorage.setItem('nowaste.language', 'ar');
-    await AsyncStorage.setItem('nowaste.readAloud', 'on');
     signedIn('ar');
+    mocked.chat.mockResolvedValue(answer('السينابون بـ ٢٥ جنيه.', [ROLL]));
     await openAssistant();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'أكل بأقل من ٥٠ جنيه' }));
+    await fireEvent.press(await screen.findByRole('button', { name: ar.assistant.starters.cheap }));
 
-    expect(lastAsk()).toMatchObject({ text: 'أكل بأقل من ٥٠ جنيه' });
-    await waitFor(() => {
-      expect(mocked.speak).toHaveBeenCalledWith(expect.stringContaining('العروض الموجودة: ٢'), {
-        language: 'ar-EG',
-      });
-    });
-    expect(screen.getByTestId('assistant-reply-1')).toHaveTextContent('العروض الموجودة: ٢، في نطاق ١٠ كم.', {
-      exact: false,
-    });
+    expect(lastChat()).toMatchObject({ messages: [{ role: 'user', text: ar.assistant.starters.cheap }] });
+    expect(await screen.findByText('السينابون بـ ٢٥ جنيه.')).toBeOnTheScreen();
+    expect(screen.getByTestId('assistant-ai-label-1')).toHaveTextContent(ar.assistant.aiLabel);
     expect(screen.getByTestId('assistant')).toHaveStyle({ direction: 'rtl' });
   });
 });

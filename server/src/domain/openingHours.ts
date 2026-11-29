@@ -44,6 +44,15 @@ function localDay(instant: number, timeZone: string): number {
 }
 
 /**
+ * D-124: today's instant of a local wall-clock time "HH:MM" (for "I can pick up by 8 pm"), or null when that time has
+ * already passed today.
+ */
+export function todayAt(now: Date, clock: string, timeZone: string): Date | null {
+  const instant = localTime(localDay(now.getTime(), timeZone), clock, timeZone);
+  return instant > now.getTime() ? new Date(instant) : null;
+}
+
+/**
  * The opening period that contains `time` (opening time included, closing time not), or null when the shop is
  * closed then. A period that started the day before (after midnight) is found too.
  */

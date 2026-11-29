@@ -9,8 +9,11 @@ import { pickupSlots } from '../../domain/reservation.js';
 import { findOffer, findOffersNear, type OfferRecord } from '../../data/offerRepository.js';
 import { getSetting } from '../../data/settingsRepository.js';
 import { slotRule } from '../reservation/reservationService.js';
+import { roundedAverage } from '../rating-noshow/ratingService.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** D-127: the longest name searched for (the D-29 name limit). */
+const NAME_MAX = 80;
 
 export interface RadiusSettings {
   defaultKm: number;
@@ -20,7 +23,7 @@ export interface RadiusSettings {
 }
 
 /** FR-RES-01 from the settings table; throws when the row is missing or not sensible. */
-async function readRadiusSettings(): Promise<RadiusSettings> {
+export async function readRadiusSettings(): Promise<RadiusSettings> {
   const value = (await getSetting('FR-RES-01'))?.value as Record<string, unknown> | null | undefined;
   const [defaultKm, minKm, maxKm, stepKm] = [
     value?.default_radius_km,
@@ -70,6 +73,8 @@ export interface OfferView {
     latitude: number;
     longitude: number;
   };
+  /** FR-TGI-02 (D-129): the vendor's average (one decimal) and number of ratings; null before the first rating. */
+  vendorRating: { average: number; count: number } | null;
 }
 
 function toView(offer: OfferRecord): OfferView {
@@ -101,6 +106,10 @@ function toView(offer: OfferRecord): OfferView {
       latitude: offer.latitude,
       longitude: offer.longitude,
     },
+    vendorRating:
+      offer.averageRating === null || offer.ratingCount === 0
+        ? null
+        : { average: roundedAverage(offer.averageRating) ?? 0, count: offer.ratingCount },
   };
 }
 
@@ -114,7 +123,9 @@ function numberParam(value: unknown): number | undefined {
  * GET /listings/nearby?latitude&longitude&radiusKm (FR-RES-01). Without radiusKm the FR-RES-01 default is used.
  * 400 `{"error":"invalid_search","fields":[...]}` for a missing or out-of-range location or distance.
  * D-87: the optional filters `maxPrice` (offers at or below it) and `pickupBy` (offers whose pickup starts by then),
- * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order.
+ * checked with the shared rules the app also uses; they keep the FR-RTE-08 / FR-RTE-09 order. D-124: the optional
+ * `foodCategory` filter (one category); the assistant's search (FR-AST-01) calls this same function. D-129: the
+ * optional `minRating` (SRS 4.4 "filter by vendor rating"): only vendors rated at least that many stars.
  */
 export async function nearbyOffers(query: {
   latitude?: unknown;
@@ -122,6 +133,11 @@ export async function nearbyOffers(query: {
   radiusKm?: unknown;
   maxPrice?: unknown;
   pickupBy?: unknown;
+  foodCategory?: unknown;
+  /** D-127: part of the offer's name (1 to NAME_MAX characters). */
+  name?: unknown;
+  /** D-129: the vendor rating filter (1 to 5 stars). */
+  minRating?: unknown;
 }): Promise<{ radius: RadiusSettings & { km: number }; offers: OfferView[] }> {
   const settings = await readRadiusSettings();
   const latitude = numberParam(query.latitude);
@@ -133,14 +149,30 @@ export async function nearbyOffers(query: {
   if (!(radiusKm >= settings.minKm && radiusKm <= settings.maxKm)) fields.push('radiusKm');
   const now = clock.now();
   const filters = validateOfferFilters(
-    { maxPrice: numberParam(query.maxPrice), pickupBy: query.pickupBy === '' ? undefined : query.pickupBy },
+    {
+      maxPrice: numberParam(query.maxPrice),
+      pickupBy: query.pickupBy === '' ? undefined : query.pickupBy,
+      foodCategory: query.foodCategory === '' || query.foodCategory === null ? undefined : query.foodCategory,
+      minRating: numberParam(query.minRating),
+    },
     now,
   );
   if (!filters.ok) fields.push(...filters.fields);
+  const name = typeof query.name === 'string' ? query.name.trim() : undefined;
+  if (
+    query.name !== undefined &&
+    query.name !== '' &&
+    (name === undefined || name === '' || name.length > NAME_MAX)
+  ) {
+    fields.push('name');
+  }
   if (!filters.ok || fields.length > 0 || latitude === undefined || longitude === undefined) {
     throw new SrsError(400, { error: 'invalid_search', fields });
   }
-  const offers = await findOffersNear({ latitude, longitude }, radiusKm * 1000, now, filters.value);
+  const offers = await findOffersNear({ latitude, longitude }, radiusKm * 1000, now, {
+    ...filters.value,
+    name: name === undefined || name === '' ? null : name,
+  });
   return { radius: { ...settings, km: radiusKm }, offers: offers.map(toView) };
 }
 

@@ -16,6 +16,8 @@ export interface ReservationRecord {
   createdAt: Date;
   /** The pickup code while it is Active, otherwise null. */
   pickupCode: string | null;
+  /** US-40 (D-129): the consumer's rating of the vendor for this reservation, or null. */
+  rating: { stars: number; review: string | null } | null;
   listing: {
     nameAr: string | null;
     nameEn: string | null;
@@ -28,24 +30,40 @@ export interface ReservationRecord {
   };
 }
 
-type Row = Omit<ReservationRecord, 'listing'> & ReservationRecord['listing'];
+type Row = Omit<ReservationRecord, 'listing' | 'rating'> &
+  ReservationRecord['listing'] & { ratingStars: number | null; ratingReview: string | null };
 
 const COLUMNS = `r.id, r.listing_id AS "listingId", r.consumer_id AS "consumerId", r.method, r.status,
   r.hold_expires_at AS "holdExpiresAt", r.slot_start AS "slotStart", r.checked_in AS "checkedIn", r.created_at AS "createdAt",
   pc.code AS "pickupCode", l.name_ar AS "nameAr", l.name_en AS "nameEn", l.source_language AS "sourceLanguage",
   l.price::float8 AS price, l.pickup_start AS "pickupStart", l.pickup_end AS "pickupEnd",
-  v.shop_name AS "shopName", COALESCE(b.address, v.address) AS address`;
+  v.shop_name AS "shopName", COALESCE(b.address, v.address) AS address,
+  rt.stars AS "ratingStars", rt.review AS "ratingReview"`;
 
 const FROM = `FROM reservations r
   JOIN listings l ON l.id = r.listing_id
   JOIN vendor_profiles v ON v.user_id = l.vendor_id
   LEFT JOIN vendor_branches b ON b.id = l.branch_id
-  LEFT JOIN pickup_codes pc ON pc.reservation_id = r.id AND pc.status = 'Active'`;
+  LEFT JOIN pickup_codes pc ON pc.reservation_id = r.id AND pc.status = 'Active'
+  LEFT JOIN ratings rt ON rt.reservation_id = r.id`;
 
 function toRecord(row: Row): ReservationRecord {
-  const { nameAr, nameEn, sourceLanguage, price, pickupStart, pickupEnd, shopName, address, ...rest } = row;
+  const {
+    nameAr,
+    nameEn,
+    sourceLanguage,
+    price,
+    pickupStart,
+    pickupEnd,
+    shopName,
+    address,
+    ratingStars,
+    ratingReview,
+    ...rest
+  } = row;
   return {
     ...rest,
+    rating: ratingStars === null ? null : { stars: ratingStars, review: ratingReview },
     listing: { nameAr, nameEn, sourceLanguage, price, pickupStart, pickupEnd, shopName, address },
   };
 }

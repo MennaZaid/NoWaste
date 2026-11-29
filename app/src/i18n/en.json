@@ -364,7 +364,9 @@
     "myListingsHint": "See your listings and their status",
     "openingHours": "Branches and opening hours",
     "openingHoursHint": "Add branches and set when customers can collect food",
-    "hoursNeeded": "Set your shop's opening hours before you post food. Customers can only collect while the shop is open."
+    "hoursNeeded": "Set your shop's opening hours before you post food. Customers can only collect while the shop is open.",
+    "myRatings": "My shop’s ratings",
+    "myRatingsHint": "Shows your average rating and what customers wrote"
   },
   "myListings": {
     "title": "My listings",
@@ -384,7 +386,26 @@
     "countsCollected": "{{count}} collected",
     "countsNotCollected": "{{count}} not collected",
     "countsNone": "No bags reserved",
-    "allCollected": "All collected"
+    "allCollected": "All collected",
+    "allHandled": "Nothing left for customers",
+    "partnerCollected": "Collected by {{name}} · {{count}} bags",
+    "partnerScheduled": "{{name}} collects at {{time}}",
+    "partnerNone": "No partner has accepted it yet",
+    "partnerNotCollected": "Not collected",
+    "stillOnSale": "{{count}} still on sale",
+    "charityCollected": "{{count}} collected by {{name}}",
+    "charityScheduled": "{{count}} for {{name}} at {{time}}",
+    "charityWaiting": "{{count}} waiting for a charity to accept",
+    "charityWaitingNamed": "{{count}} for {{name}}, not scheduled yet",
+    "charityNotCollected": "{{count}} not collected by {{name}}",
+    "charityNotCollectedAny": "{{count}} not collected: no charity accepted",
+    "viaAutomatic": "unsold, sent to charity automatically",
+    "viaZakat": "Zakat, receipt {{receipt}}",
+    "refunded": "customer refunded",
+    "refundPending": "customer refund on its way"
+  },
+  "handover": {
+    "title": "Where the bags went"
   },
   "perishability": {
     "title": "Perishability category",
@@ -498,7 +519,15 @@
       "by": "By {{time}}",
       "apply": "Apply",
       "clearOne": "Clear",
-      "done": "Done"
+      "done": "Done",
+      "foodChip": "Food type",
+      "foodLabel": "Food type",
+      "anyFood": "Any food",
+      "ratingChip": "Rating",
+      "ratingLabel": "Shop rating",
+      "anyRating": "Any rating",
+      "atLeast": "{{stars}}★ and up",
+      "ratingHint": "Shops with no ratings yet are hidden while this filter is on."
     },
     "reserve": "Reserve without a card",
     "soldOut": "Sorry, the last bag was just reserved by someone else.",
@@ -768,7 +797,55 @@
     },
     "share": "Share as PDF",
     "shareFailed": "Could not make the PDF. Try again.",
-    "failed": "Could not load this. Check your connection and try again."
+    "failed": "Could not load this. Check your connection and try again.",
+    "save": "Save or print PDF",
+    "saveHint": "Opens your phone’s print screen. Choose \"Save as PDF\" to keep the receipt on your phone.",
+    "saveFailed": "Could not open the print screen. Try again."
+  },
+  "assistant": {
+    "title": "Assistant",
+    "open": "Ask the assistant",
+    "intro": "Ask me about food offers on NoWaste or your reservations, in Arabic or English. For example: \"Is there a cinnamon roll?\" or \"Which one is cheaper?\" Or tap an example.",
+    "starters": {
+      "nearMe": "Food near me",
+      "cheap": "Food under 50 pounds",
+      "byEight": "Food I can pick up by 8 pm",
+      "myCode": "What is my pickup code?"
+    },
+    "textLabel": "Your request",
+    "placeholder": "For example: is there bread under 50 pounds?",
+    "textError": "Type a request of up to {{max}} characters.",
+    "send": "Send",
+    "sending": "Sending…",
+    "found": "Offers found: {{count}}, within {{km}} km.",
+    "first": "First: {{name}}, {{price}}.",
+    "noResults": "No offers found within {{km}} km. Try another request or open the map.",
+    "understood": "Searching for: {{filters}}",
+    "within": "Within {{km}} km",
+    "answers": {
+      "pickup_end": "{{name}}: pickup ends {{time}}.",
+      "price": "{{name}}: {{price}} per bag.",
+      "bags_left": "{{name}}: bags left: {{count}}."
+    },
+    "choose": "Which offer do you mean? Tap one.",
+    "chooseHint": "Asks about this offer",
+    "needsOffer": "Search for food first, then ask about one of the offers.",
+    "offerGone": "That offer is no longer available.",
+    "noReservations": "You have no active reservations.",
+    "code": "{{name}}: your pickup code is {{code}}.",
+    "codeLater": "{{name}}: your pickup code appears when your pickup time starts.",
+    "notUnderstood": "Sorry, I did not understand. Try saying it another way, or tap an example.",
+    "unavailable": "The assistant is not available right now. You can still find food on the map.",
+    "openMap": "Open the map",
+    "noLocation": "Your location is not available, so searches are around central Cairo.",
+    "aiLabel": "AI answer",
+    "checkDetails": "Check the price and pickup times on the offer before you reserve.",
+    "filtered": "I can’t put it that way. Please check the offer details below.",
+    "newChat": "New chat",
+    "newChatHint": "Clears this conversation and starts again",
+    "tryAgain": "Try again",
+    "thinking": "Thinking…",
+    "busy": "The assistant is busy right now. Try again in {{seconds}} seconds."
   },
   "calories": {
     "label": "Calories",
@@ -848,7 +925,39 @@
       "reservation_confirmed": "Your reservation of {{name}} at {{shop}} is confirmed.",
       "reservation_released": "Your hold on {{name}} at {{shop}} ran out, so the bag was released.",
       "waitlist_offer": "A bag of {{name}} at {{shop}} is set aside for you until {{time}}. Reserve it before then.",
-      "window_open": "Pickup has started: your bag of {{name}} at {{shop}} is ready to collect."
+      "window_open": "Pickup has started: your bag of {{name}} at {{shop}} is ready to collect.",
+      "rate_vendor": "You collected {{name}} from {{shop}}. How was it? Tap to rate the shop."
     }
+  },
+  "rating": {
+    "title": "Rate the shop",
+    "question": "How was your bag from {{shop}}?",
+    "about": "Your rating is for the shop, and it is shown on all its offers.",
+    "starA11y": "{{stars}} out of {{max}} stars",
+    "reviewLabel": "Review (optional)",
+    "reviewPlaceholder": "What did you like, or not?",
+    "reviewCount": "{{count}} of {{max}} characters",
+    "send": "Send rating",
+    "once": "You can rate once, and it cannot be changed later.",
+    "chooseStars": "Choose 1 to 5 stars.",
+    "reviewTooLong": "The review can have at most {{max}} characters.",
+    "failed": "Could not send the rating. Check your connection and try again.",
+    "alreadyRated": "You already rated this reservation.",
+    "thanks": "Thank you! Your rating helps other customers.",
+    "yours": "You rated the shop {{stars}} of {{max}}",
+    "rateNow": "Rate the shop",
+    "average": "★ {{average}} ({{count}})",
+    "averageA11y": "Shop rated {{average}} out of {{max}} by {{count}} customers",
+    "new": "New: no ratings yet",
+    "reviewsTitle": "What customers say",
+    "opinionNote": "Ratings are other customers’ opinions of the shop.",
+    "noReviews": "No written reviews yet.",
+    "seeAll": "See all reviews ({{count}})",
+    "showLess": "Show fewer reviews",
+    "reviewsFailed": "Could not load the reviews.",
+    "reviewStarsA11y": "{{stars}} out of {{max}} stars, {{date}}",
+    "myTitle": "My shop’s ratings",
+    "myEmpty": "No ratings yet. Customers can rate your shop after they collect a bag.",
+    "myFailed": "Could not load your ratings. Check your connection and try again."
   }
 }

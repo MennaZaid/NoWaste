@@ -2,7 +2,11 @@
 import { getPool } from './db.js';
 
 export type NotificationKind =
-  'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open';
+  | 'reservation_confirmed'
+  | 'reservation_released'
+  | 'waitlist_offer'
+  | 'window_open'
+  | 'rate_vendor';
 
 export interface NotificationRecord {
   id: string;

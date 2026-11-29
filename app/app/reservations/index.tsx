@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { RATING_STARS } from '@nowaste/shared';
 import { getMyReservations, type Reservation } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Countdown, useNow } from '@/components/Countdown';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
+import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
@@ -86,6 +88,21 @@ export default function MyReservationsScreen() {
                 <AppText variant="label">{name}</AppText>
                 <AppText color="textMuted">{reservation.listing.shopName}</AppText>
                 <AppText>{t(`reservation.statuses.${reservation.status}`)}</AppText>
+                {/* US-40 (FR-TGI-01, D-129): a collected bag asks for a rating, or shows the one given. */}
+                {reservation.status === 'Completed' ? (
+                  <AppText
+                    testID={`reservation-rating-${reservation.id}`}
+                    variant="label"
+                    color={reservation.rating == null ? 'primary' : 'rating'}
+                  >
+                    {reservation.rating == null
+                      ? t('rating.rateNow')
+                      : t('rating.yours', {
+                          stars: localDigits(reservation.rating.stars, language),
+                          max: localDigits(RATING_STARS.max, language),
+                        })}
+                  </AppText>
+                ) : null}
                 {reservation.status === 'Held' &&
                 reservation.slotStart !== null &&
                 Date.parse(reservation.slotStart) > now ? (

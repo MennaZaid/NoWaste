@@ -14,12 +14,14 @@ import QuickPostScreen from '../../app/listings/quick';
 import ListingScreen from '../../app/listings/[id]';
 import MyListingsScreen from '../../app/listings/index';
 import OpeningHoursScreen from '../../app/vendor/hours';
+import MyShopRatingsScreen from '../../app/vendor/ratings';
 import OfferScreen from '../../app/offers/[id]';
 import ReservationScreen from '../../app/reservations/[id]';
 import MyReservationsScreen from '../../app/reservations/index';
 import ProfileScreen from '../../app/profile';
 import ImpactScreen from '../../app/impact';
 import PayScreen from '../../app/pay/[id]';
+import AssistantScreen from '../../app/assistant';
 import PartnerOfferScreen from '../../app/partner/offers/[id]';
 import PartnerPickupScreen from '../../app/partner/pickups/[id]';
 import ZakatDonateScreen from '../../app/zakat/new/[id]';
@@ -44,12 +46,14 @@ export function renderApp(initialUrl = '/') {
       'listings/[id]': ListingScreen,
       'listings/index': MyListingsScreen,
       'vendor/hours': OpeningHoursScreen,
+      'vendor/ratings': MyShopRatingsScreen,
       'offers/[id]': OfferScreen,
       'reservations/[id]': ReservationScreen,
       'reservations/index': MyReservationsScreen,
       profile: ProfileScreen,
       impact: ImpactScreen,
       'pay/[id]': PayScreen,
+      assistant: AssistantScreen,
       'partner/offers/[id]': PartnerOfferScreen,
       'partner/pickups/[id]': PartnerPickupScreen,
       'zakat/new/[id]': ZakatDonateScreen,

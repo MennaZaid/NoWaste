@@ -4,7 +4,13 @@
 // the same information on its screens, IF-SW-06) and "mock" (remembers what would be sent, for tests and demos).
 // An Expo push mode (device tokens from expo-notifications) will implement the same interface.
 
-export type PushKind = 'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open';
+export type PushKind =
+  | 'reservation_confirmed'
+  | 'reservation_released'
+  | 'waitlist_offer'
+  | 'window_open'
+  // US-40 (D-129): a collected bag to rate.
+  | 'rate_vendor';
 
 export interface PushMessage {
   kind: PushKind;

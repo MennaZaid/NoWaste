@@ -2,6 +2,8 @@
 import { File, Paths } from 'expo-file-system';
 import type {
   AcceptedFoodType,
+  AssistantOfferQuestion,
+  FoodCategory,
   ListingFoodCategory,
   StorageCondition,
   Language,
@@ -469,6 +471,32 @@ export interface Listing {
   calorieMax?: number | null;
   /** US-25 (D-117): the landfill record; on the listing page only. */
   landfill?: LandfillRecord | null;
+  /** D-125: where the bags went and where a Donation came from; on My listings and the listing page. */
+  handover?: Handover;
+}
+
+/** D-125: how bags left a consumer listing for a charity. */
+export type HandoverHow = 'automatic' | 'zakat';
+
+export interface Handover {
+  /** A bag can still reach a customer (bags left, an open reservation, or a bag set aside from the waitlist). */
+  customersCanGetBag: boolean;
+  /** On a consumer listing: the Donations its bags went to, and how each one ended (D-126). */
+  sentToCharity: {
+    donationListingId: string;
+    bags: number;
+    how: HandoverHow;
+    receiptNumber: string | null;
+    /** Zakat only: Paid (waiting for the charity), Delivered or Refunded. */
+    zakatStatus: 'Paid' | 'Delivered' | 'Refunded' | null;
+    /** The charity the customer chose (Zakat) or that accepted (automatic); null while none has. */
+    charityName: string | null;
+    pickup: { organisationName: string; status: 'Accepted' | 'Completed'; pickupTime: string } | null;
+  }[];
+  /** On a Donation: the consumer listing it was made from. */
+  madeFrom: { listingId: string; how: HandoverHow; receiptNumber: string | null } | null;
+  /** On a Donation or Compost offer: the partner who collects it. */
+  partnerPickup: { organisationName: string; status: 'Accepted' | 'Completed'; pickupTime: string } | null;
 }
 
 /** US-25 (FR-RTE-13, D-117): the bags nobody took, recorded after the pickup window. */
@@ -984,6 +1012,14 @@ export interface Offer {
   place: OfferPlace;
   /** D-97: the pickup slot starts a no-card customer can choose now (only on the product page). */
   pickupSlots?: string[];
+  /** US-40 (FR-TGI-02, D-129): the vendor's average rating (one decimal) and number of ratings; null before the first. */
+  vendorRating?: VendorRating | null;
+}
+
+/** FR-TGI-02: a vendor's rating, the same on all its offers. */
+export interface VendorRating {
+  average: number;
+  count: number;
 }
 
 /** The distance used and the slider range, from the settings row FR-RES-01. */
@@ -1001,7 +1037,17 @@ export interface SearchRadius {
  */
 export async function getNearbyOffers(
   token: string,
-  query: { latitude: number; longitude: number; radiusKm?: number; maxPrice?: number; pickupBy?: string },
+  query: {
+    latitude: number;
+    longitude: number;
+    radiusKm?: number;
+    maxPrice?: number;
+    pickupBy?: string;
+    /** D-124: one food category. */
+    foodCategory?: FoodCategory;
+    /** D-129: only vendors rated at least this many stars. */
+    minRating?: number;
+  },
 ): Promise<Protected<{ kind: 'ok'; radius: SearchRadius; offers: Offer[] }>> {
   const params = new URLSearchParams({
     latitude: String(query.latitude),
@@ -1010,6 +1056,8 @@ export async function getNearbyOffers(
   if (query.radiusKm !== undefined) params.set('radiusKm', String(query.radiusKm));
   if (query.maxPrice !== undefined) params.set('maxPrice', String(query.maxPrice));
   if (query.pickupBy !== undefined) params.set('pickupBy', query.pickupBy);
+  if (query.foodCategory !== undefined) params.set('foodCategory', query.foodCategory);
+  if (query.minRating !== undefined) params.set('minRating', String(query.minRating));
   const result = await protectedCall(`/listings/nearby?${params.toString()}`, {}, token);
   if (result.kind !== 'response') return result;
   const data = result.data;
@@ -1029,6 +1077,104 @@ export async function getOffer(
   return result.status === 200 && result.data !== null
     ? { kind: 'ok', offer: result.data as unknown as Offer }
     : { kind: 'unexpected' };
+}
+
+// US-36, US-37 (SDD C-17, decision D-124): the AI assistant. The server answers with data only; the app words it.
+
+/** What the assistant found or answered. */
+export type AssistantReply =
+  | {
+      kind: 'results';
+      filters: {
+        foodCategory: FoodCategory | null;
+        maxPrice: number | null;
+        pickupBy: string | null;
+        radiusKm: number;
+      };
+      offers: Offer[];
+    }
+  | { kind: 'answer'; about: AssistantOfferQuestion; offer: Offer }
+  /** E-AST-01: several offers could be meant; the consumer chooses one. */
+  | { kind: 'choose'; about: AssistantOfferQuestion; offers: Offer[] }
+  | { kind: 'needs_offer' }
+  | { kind: 'offer_gone' }
+  | { kind: 'reservations'; reservations: Reservation[] }
+  | { kind: 'not_understood' };
+
+/**
+ * POST /assistant/messages (FR-AST-01, FR-AST-02). The location is only used for this search (NFR-11a);
+ * `recentOfferIds` are the offers shown last, so "the second one" can be found. `unavailable` = E-AST-02.
+ */
+export async function askAssistant(
+  token: string,
+  body: { text: string; latitude: number; longitude: number; recentOfferIds: string[] },
+): Promise<Protected<{ kind: 'ok'; reply: AssistantReply } | { kind: 'invalid' } | { kind: 'unavailable' }>> {
+  const result = await protectedCall(
+    '/assistant/messages',
+    { method: 'POST', body: JSON.stringify(body) },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 200 && data !== null && typeof data.kind === 'string') {
+    return { kind: 'ok', reply: data as unknown as AssistantReply };
+  }
+  if (result.status === 503 && data?.error === 'E-AST-02') return { kind: 'unavailable' };
+  if (result.status === 400) return { kind: 'invalid' };
+  return { kind: 'unexpected' };
+}
+
+/** D-127: one message of the chat, as the app keeps it (nothing is stored on the server). */
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+/**
+ * D-127: the grounded chat's answer. `answer`: the model's words (labelled an AI answer) with the real offer cards;
+ * `filtered`: its words were not shown (NFR-05), the app says so with a fixed text; `not_understood`: no words.
+ */
+export type ChatReply =
+  /** `language`: the language the answer was asked in. */
+  | { kind: 'answer'; text: string; language?: 'ar' | 'en'; offers: Offer[] }
+  | { kind: 'filtered'; offers: Offer[] }
+  | { kind: 'not_understood'; offers: Offer[] };
+
+/**
+ * POST /assistant/chat (D-127, FR-AST-01, FR-AST-02): the conversation so far (last one the customer's), the location
+ * for this search only (NFR-11a) and the offers on the screen. `unavailable` = E-AST-02.
+ */
+export async function chatWithAssistant(
+  token: string,
+  body: { messages: ChatMessage[]; latitude: number; longitude: number; shownOfferIds: string[] },
+): Promise<
+  Protected<
+    | { kind: 'ok'; reply: ChatReply }
+    | { kind: 'invalid' }
+    | { kind: 'unavailable' }
+    /** D-131: the AI service's per-minute limit; try again after `retryAfterSeconds`. */
+    | { kind: 'busy'; retryAfterSeconds: number }
+  >
+> {
+  const result = await protectedCall(
+    '/assistant/chat',
+    { method: 'POST', body: JSON.stringify(body) },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 200 && data !== null && typeof data.kind === 'string' && Array.isArray(data.offers)) {
+    return { kind: 'ok', reply: data as unknown as ChatReply };
+  }
+  if (result.status === 503 && data?.error === 'E-AST-02' && data.reason === 'busy') {
+    return {
+      kind: 'busy',
+      retryAfterSeconds: typeof data.retryAfterSeconds === 'number' ? data.retryAfterSeconds : 10,
+    };
+  }
+  if (result.status === 503 && data?.error === 'E-AST-02') return { kind: 'unavailable' };
+  if (result.status === 400) return { kind: 'invalid' };
+  return { kind: 'unexpected' };
 }
 
 // US-28, US-30 (SDD C-09): no-card reservations, "I'm on my way" and the warning before the BR-07 block.
@@ -1053,6 +1199,8 @@ export interface Reservation {
   /** FR-RES-10: the 6-digit code while the reservation is active and its slot has started (D-97), otherwise null. */
   pickupCode: string | null;
   createdAt: string;
+  /** US-40 (FR-TGI-01, D-129): the consumer's rating of the vendor; a Completed reservation without one can be rated. */
+  rating?: { stars: number; review: string | null } | null;
   listing: {
     id: string;
     nameAr: string | null;
@@ -1851,7 +1999,7 @@ export async function cancelReservation(
 
 export interface AppNotification {
   id: string;
-  kind: 'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open';
+  kind: 'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open' | 'rate_vendor';
   /** Ids, names and times only; the text is written on the phone in its language. */
   data: {
     reservationId?: string;
@@ -1883,4 +2031,87 @@ export async function getNotifications(
 export async function readNotifications(token: string): Promise<boolean> {
   const result = await protectedCall('/notifications/read', { method: 'POST' }, token);
   return result.kind === 'response' && result.status === 200;
+}
+
+// US-40 Ratings and reviews (FR-TGI-01, FR-TGI-02, D-129): the consumer rates the vendor, not the product.
+
+export interface ReservationRating {
+  stars: number;
+  review: string | null;
+}
+
+/**
+ * POST /reservations/:id/rating {stars, review?}: once for each Completed reservation. invalid: the fields the shared
+ * rules refused; alreadyRated / notCompleted: 409.
+ */
+export async function rateReservation(
+  token: string,
+  reservationId: string,
+  rating: { stars: number; review?: string },
+): Promise<
+  Protected<
+    | { kind: 'ok'; rating: ReservationRating }
+    | { kind: 'invalid'; fields: string[] }
+    | { kind: 'alreadyRated' }
+    | { kind: 'notCompleted' }
+    | { kind: 'notFound' }
+  >
+> {
+  const result = await protectedCall(
+    `/reservations/${encodeURIComponent(reservationId)}/rating`,
+    { method: 'POST', body: JSON.stringify(rating) },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 400 && Array.isArray(data?.fields)) {
+    return { kind: 'invalid', fields: data.fields.filter((f): f is string => typeof f === 'string') };
+  }
+  if (result.status === 409 && data?.error === 'already_rated') return { kind: 'alreadyRated' };
+  if (result.status === 409 && data?.error === 'not_completed') return { kind: 'notCompleted' };
+  if (result.status === 404) return { kind: 'notFound' };
+  return result.status === 201 && data !== null && typeof data.stars === 'number'
+    ? {
+        kind: 'ok',
+        rating: { stars: data.stars, review: typeof data.review === 'string' ? data.review : null },
+      }
+    : { kind: 'unexpected' };
+}
+
+/** FR-TGI-02: a vendor's average, number of ratings and written reviews (newest first, no names). */
+export interface VendorReviews {
+  average: number | null;
+  count: number;
+  reviews: { stars: number; review: string; createdAt: string }[];
+}
+
+function readReviews(data: Record<string, unknown> | null): VendorReviews | null {
+  if (data === null || typeof data.count !== 'number' || !Array.isArray(data.reviews)) return null;
+  return {
+    average: typeof data.average === 'number' ? data.average : null,
+    count: data.count,
+    reviews: data.reviews as VendorReviews['reviews'],
+  };
+}
+
+/** GET /listings/nearby/:id/reviews: the rating and reviews of the offer's vendor. */
+export async function getOfferReviews(
+  token: string,
+  offerId: string,
+): Promise<Protected<{ kind: 'ok'; reviews: VendorReviews } | { kind: 'notFound' }>> {
+  const result = await protectedCall(`/listings/nearby/${encodeURIComponent(offerId)}/reviews`, {}, token);
+  if (result.kind !== 'response') return result;
+  if (result.status === 404) return { kind: 'notFound' };
+  const reviews = result.status === 200 ? readReviews(result.data) : null;
+  return reviews === null ? { kind: 'unexpected' } : { kind: 'ok', reviews };
+}
+
+/** GET /vendors/me/ratings (D-129): the vendor's own rating and reviews. */
+export async function getMyShopRatings(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; reviews: VendorReviews }>> {
+  const result = await protectedCall('/vendors/me/ratings', {}, token);
+  if (result.kind !== 'response') return result;
+  const reviews = result.status === 200 ? readReviews(result.data) : null;
+  return reviews === null ? { kind: 'unexpected' } : { kind: 'ok', reviews };
 }

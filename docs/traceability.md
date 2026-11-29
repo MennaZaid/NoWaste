@@ -402,3 +402,88 @@ on full listings, NFR-05c with an expiry), the moved pickup pin (FR-LST-01) and 
 | FR-RTE-11 (D-123) | US-23 | Server: `FR-RTE-11 D-123 a pickup window no longer than the BR-10 time is left to consumers` | Built |
 | FR-RES-11 | US-34 | Server: the window-open notification carries the job time (notifications.test.ts) | Built |
 
+## Sprint 3 (early): US-36 typed search and US-37 questions and read aloud (Maryam, 2026-11-20, D-124)
+
+| Requirement | Story | Tests (server/tests/assistant.test.ts, app/__tests__/assistant.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------ | ---------------- | ------ |
+| FR-AST-01 (typed) | US-36 | Server: "bread under 50" returns what the map returns for the same filters; wrong values from the model are dropped; a distance within FR-RES-01 is used; "pick up by 1 pm" is today at 13:00 Cairo time and a passed time is dropped; empty or too long text refused before the model is asked; settings row ASSISTANT; consumers only. Shared: the intent keeps only valid values; text limits. Groq adapter: sends the words with key and model, returns the JSON. App: "Ask the assistant" on the map; an example sends its words with the location; offer rows and "Searching for"; a row opens the offer; trimmed text; empty text not sent; no results; not understood | – | Built, phone Not Tested |
+| FR-AST-01 (spoken) | US-36 | None: the microphone is not built (D-124) | – | Not built |
+| FR-AST-02 | US-37 | Server: a question about "the second one" answers from that offer; with one offer shown it is about that one; before any search asks to search first; an offer no longer available says so; "my pickup code" returns the active reservations; not understood. App: the offers shown are sent with the next question and the answer is worded; the pickup code or when it appears; search first; read aloud only when switched on, only the summary, in English (en-US) or Arabic (ar-EG), the choice saved | – | Built, phone Not Tested |
+| FR-AST-01, FR-AST-02 (D-122 sold out) | US-36, US-37 | Server: a sold-out offer is in the results after the others, as on the map; a question about it is answered (no bags left); a Closed offer is no longer available | – | Built, phone Not Tested |
+| E-AST-01 | US-37 | Server: several offers shown and none named: choose. App: tapping one asks about that one | – | Built, phone Not Tested |
+| E-AST-02 | US-36 | Server: the model fails, or takes longer than the ASSISTANT limit: 503 E-AST-02. Groq adapter: an error answer or text that is not JSON rejects. App: the message and Open the map | – | Built, phone Not Tested |
+| NFR-11a (assistant) | US-36 | Server: an assistant search adds no row to any table | – | Built |
+| NFR-06 (assistant) | US-36, US-37 | App: Arabic examples, Arabic answer read in Arabic, right-to-left | – | Built, phone Not Tested |
+| FR-RES-01 (food-type filter, D-124) | US-26 | Server: only the chosen food category; an unknown one refused; shared rule. App: the Food type chip and Apply load only that type | – | Built, phone Not Tested |
+
+## Sprint 3: where the bags went (Maryam with Menna, 2026-11-29, D-125)
+
+| Requirement | Story | Tests (server/tests/handover.test.ts, app/__tests__/handover.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ---------------------------------------------------------------------- | ---------------- | ------ |
+| FR-RES-06 (D-125, refines D-122) | US-29, US-26 | Server: sold out with an open reservation is shown; a waitlist bag set aside keeps it shown; all unsold bags to charity, all given as Zakat, or all collected: hidden (map and product page); some Zakat: the rest stay on sale. nearby.test.ts D-122 tests sell out with an open reservation. Assistant: an offer nobody can get a bag from is no longer available | – | Built, phone Not Tested |
+| FR-RES-09 (D-125) | US-32 | Server: an offer with bags left has nothing sent to charity. App: bags sent to charity counted on My listings; an offer a customer could still free a bag of stays under Active | – | Built, phone Not Tested |
+| FR-RTE-11 (D-125) | US-23 | Server: the offer names the Donation its unsold bags went to and the Donation names the offer. App: such an offer is under Past with "sent to charity (automatic)", not "No bags reserved" | – | Built, phone Not Tested |
+| FR-TGI-05 (D-125) | US-43 | Server: Zakat bags name the Donation and the receipt both ways. App: the listing page says so and opens the Donation | – | Built, phone Not Tested |
+| FR-RTE-10 (D-125) | US-22, US-24 | Server: a Donation in My listings carries its pickup: none, scheduled, collected. App: the charity line instead of customer counts; scheduled stays Active; the Donation page keeps the code box and links back | – | Built, phone Not Tested |
+| NFR-06 (D-125) | US-22, US-23, US-43 | App: the charity lines in Arabic | – | Built |
+
+## Sprint 3: one card per food and the receipt PDF (Maryam with Menna, 2026-11-29, D-126)
+
+| Requirement | Story | Tests | Acceptance tests | Status |
+| ----------- | ----- | ----- | ---------------- | ------ |
+| FR-RTE-11, FR-RTE-10 (D-126) | US-23, US-22 | App handover.test.tsx: the Donation is not its own card and the offer says the charity collected; while the charity still has to come the offer stays Active with the time; customer and charity lines together; a Donation posted as one keeps its card | – | Built, phone Not Tested |
+| FR-TGI-05, FR-TGI-06 (D-126) | US-43 | Server handover.test.ts: Zakat entries carry the receipt status; the Zakat code on the offer page makes the receipt Delivered. App: still on sale plus the charity to come; not collected with the customer refunded | – | Built, phone Not Tested |
+| FR-RES-10, E-RES-03 (D-126) | US-33, US-22 | Server: the charity code of an automatic Donation is checked and handed over on the offer page; another vendor's Donation code is a wrong code. App: the page takes the charity code and is read again | – | Built, phone Not Tested |
+| FR-TGI-06 (D-126 PDF) | US-43 | App zakat.test.tsx: Save or print PDF opens the print screen with the receipt and says how to save it; when it cannot open, the receipt says so | – | Built, phone Not Tested |
+| NFR-06 (D-126) | US-22, US-23, US-43 | App: the charity lines in Arabic | – | Built |
+
+## Sprint 3: the AI assistant as a grounded chat (Maryam, 2026-11-29, D-127)
+
+| Requirement | Story | Tests (server/tests/assistantChat.test.ts, app/__tests__/assistant.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-AST-01 (D-127) | US-36 | Server: "cinnamon" found by name with the real card; the search tool equals the map; wrong values dropped; the map name filter; empty, too long or not-the-customer's-turn refused; settings row ASSISTANT-CHAT; Groq adapter sends tools, reads tool calls, the answer tool or plain text. App: the chat opens with examples; the answer in the AI's words with the cards; examples sent; no words asks to rephrase | – | Built, phone Not Tested |
+| FR-AST-02 (D-127) | US-37 | Server: the offers on the screen are given to the model by name; an offer no longer available is told as gone; my_reservations only the customer's; the history cut to the settings length. App: the next message sends the conversation and the offers shown; read aloud off until on, then speaks the answer | – | Built, phone Not Tested |
+| NFR-05, NFR-05a (D-127) | US-36, US-37 | Server: an offer id no tool returned is not a card; an answer calling food safe (English, Arabic) is replaced; a long answer is cut. App: AI answer label and check-the-details note; the fixed text instead | – | Built |
+| E-AST-02 (D-127) | US-36 | Server: the model fails, too many tool rounds, or slower than the limit: 503. App: unavailable message and Open the map | – | Built, phone Not Tested |
+| NFR-06 (D-127 language) | US-36, US-37 | Server: a message in English, Arabic, or mostly Arabic with an English name asks for that language; a wrong-language answer is asked again once and the rewrite shown; an English name in an Arabic answer is fine. App: with read aloud off, tapping reads nothing; on, nothing is read by itself and tapping reads it; an Arabic answer is read with the Arabic voice | – | Built, phone Not Tested |
+| FR-AST-01, NFR-06 (D-127 second round) | US-36, US-37 | Server: nearby offers given to the model with their facts; cards for offers named without ids, in the order named, also inside an Arabic answer; an offer the model was never given (60 km away, or a made-up id) is not a card; the answer says its language. App: Arabic and English parts read with their own voices in order; no Arabic voice: told how to add one, the English part still read | – | Built, phone Not Tested |
+| NFR-11a, NFR-09c, NFR-06 (D-127) | US-36, US-37 | Server: a chat adds no row to any table; only consumers. App: Arabic examples, Arabic answer read in Arabic, right-to-left | – | Built |
+
+## Sprint 3: the waitlist only while a bag can come back (Maryam, 2026-11-29, D-128)
+
+| Requirement | Story | Tests (server/tests/handover.test.ts, server/tests/waitlistCancel.test.ts) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-RES-06 (D-128) | US-29 | Server: the waitlist of an offer whose bags all went to charity automatically, or all as Zakat, cannot be joined (404); a sold-out offer with an open customer reservation can still be joined; the US-29 tests now reserve every bag for real before joining | – | Built |
+
+## Sprint 3: US-40 Ratings and reviews (Maryam, 2026-11-29, D-129)
+
+| Requirement | Story | Tests (server/tests/ratings.test.ts, server/tests/assistantChat.test.ts, server/tests/assistant.test.ts, app/__tests__/ratings.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-TGI-01 (D-129) | US-40 | Server: a Completed reservation is rated 1 to 5 stars with an optional review (trimmed; blank is none); not yet rated is null; a second rating, a reservation not Completed, another consumer's reservation, wrong stars, a review over 300 characters and a vendor token are refused; the consumer gets a rate_vendor notification when the bag is handed over. App: a collected reservation asks to rate the shop and sends stars and review; review optional; no stars or a long review is marked and not sent; a rated reservation shows the rating and no form; a reservation not collected has no form; a failed send says so; past reservations show "Rate the shop" or the rating given | – | Built, phone Not Tested |
+| FR-TGI-02 (D-129) | US-40 | Server: every offer of the vendor shows its average (one decimal) and count, on the map and the offer page; no ratings is null; the offer's reviews (written ones, newest first, no names); an offer that cannot be bought is not found; one vendor's ratings do not count for another; the minRating filter keeps only vendors rated at least that (unrated hidden) and refuses values outside 1 to 5; the vendor sees its own average and reviews, or none. Shared: the map filter and the assistant intent accept 1 to 5 whole stars only. App: the card and the offer page show "★ 4.3 (12)" or New; the reviews 3 then all; the map rating filter sends minRating; the vendor's ratings screen and its empty text | – | Built, phone Not Tested |
+| FR-AST-01, FR-AST-02 (D-129) | US-36, US-37, US-40 | Server: each offer given to the chat model carries its shop rating (or null); search_offers minRating gives the same offers as the map filter | – | Built |
+| NFR-05, NFR-05a (D-129) | US-40 | Server: review texts are never given to the AI model. App: no rating text says the food is safe; the reviews say ratings are customers' opinions | – | Built |
+| NFR-06 (D-129) | US-40 | App: the rating form, star labels and the shop average in Arabic with Arabic digits | – | Built, phone Not Tested |
+
+## Sprint 3: assistant fixes after the phone test (Maryam, 2026-11-29, D-130)
+
+| Requirement | Story | Tests (server/tests/priceLimit.test.ts, server/tests/assistantChat.test.ts, app/__tests__/assistant.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-AST-01 (D-130 limits) | US-36 | Server: the price limit in English and Arabic (Arabic digits, "or less", "في حدود"); distances, times and bags are not prices; a dearer offer the model names gets no card; an Arabic limit too; the model's own search filters keep the cards to that search; the model is told the limit; an earlier limit does not hide the offer asked about now | – | Built, phone Not Tested |
+| FR-AST-01 (D-130 screen) | US-36 | App: the text box is lifted by the part the keyboard covers (and only that part); Thinking… while waiting; New chat forgets the conversation and the offers shown | – | Built, phone Not Tested |
+| FR-AST-02 (D-130) | US-37 | App: there is no read-aloud switch (removed at Maryam's request; the D-127 read-aloud rows above no longer apply; open question 81) | – | Built |
+| E-AST-02 (D-130) | US-36 | App: a failed message is sent again with Try again and shown once | – | Built |
+
+## Sprint 3: the assistant within the AI service's limits (Maryam, 2026-11-29, D-131)
+
+| Requirement | Story | Tests (server/tests/assistantChat.test.ts, app/__tests__/assistant.test.tsx) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| E-AST-02 (D-131) | US-36, US-37 | Server: busy for a moment, the chat waits, asks again and answers; busy for longer than the time left gives 503 busy with when to try again; asks again only once; the Groq adapter turns a 429 into busy with the retry-after seconds or the seconds in its message. App: the busy message with the seconds, and Try again sends it again | – | Built, phone Not Tested |
+| FR-AST-01 (D-131) | US-36 | Server: the number of nearby offers given to the model comes from the settings (`max_nearby_offers`); an offer leaves out the branch when it is the shop and the date when it is today; settings row ASSISTANT-CHAT | – | Built |
+
+## Sprint 3: the assistant's AI service chosen in server/.env (Maryam, 2026-11-29, D-132)
+
+| Requirement | Story | Tests (server/tests/llmProvider.test.ts) | Acceptance tests | Status |
+| ----------- | ----- | ------------------------------------------------------------------------- | ---------------- | ------ |
+| FR-AST-01 (D-132) | US-36, US-37 | Server: gemini sends to Gemini's OpenAI-compatible address with GEMINI_API_KEY and gemini-3.5-flash-lite; GEMINI_TEXT_MODEL picks the model; groq still sends to Groq with its default model; a tool call's extra content (Gemini's thought signature) is sent back unchanged | – | Built; checked with a real Gemini key; phone Passed (2026-11-29) |
+| E-AST-02 (D-132) | US-36 | Server: a mode without its key, or an unknown mode, is off and calls nothing; Gemini's 429 is busy with its retryDelay; a failed call names the service | – | Built |

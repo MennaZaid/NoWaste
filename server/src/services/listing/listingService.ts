@@ -21,6 +21,11 @@ import { SrsError } from '../../domain/errors.js';
 import { clock } from '../../domain/clock.js';
 import { estimate, pickBy, type PerishabilityCategory } from '../../domain/perishability.js';
 import { NO_BAGS, countListingReservations, type BagCounts } from '../../data/reservationRepository.js';
+import {
+  findHandovers,
+  type HandoverRecord,
+  type PartnerPickupRecord,
+} from '../../data/handoverRepository.js';
 import { releaseExpiredHolds } from '../reservation/reservationService.js';
 import { findLandfillRecord } from '../../data/landfillRepository.js';
 import { getSetting } from '../../data/settingsRepository.js';
@@ -62,6 +67,8 @@ export interface ListingView {
   reservations?: BagCounts;
   /** US-25 (D-117): the landfill record; on the listing page only. */
   landfill?: { bags: number; recordedAt: string } | null;
+  /** D-125: where the bags went (charity, Zakat), where a Donation came from, its partner pickup; on both views. */
+  handover?: HandoverView;
   status: ListingRecord['status'];
   listingType: ListingRecord['listingType'];
   isQuickPost: boolean;
@@ -123,6 +130,28 @@ function toView(listing: ListingRecord, urgency: Urgency | null): ListingView {
     unfitForPeople: listing.unfitForPeople,
     latitude: listing.latitude,
     longitude: listing.longitude,
+  };
+}
+
+type PickupView = { organisationName: string; status: 'Accepted' | 'Completed'; pickupTime: string };
+
+/** D-125, D-126: the handover with ISO times. */
+export type HandoverView = Omit<HandoverRecord, 'partnerPickup' | 'sentToCharity'> & {
+  sentToCharity: (Omit<HandoverRecord['sentToCharity'][number], 'pickup'> & { pickup: PickupView | null })[];
+  partnerPickup: PickupView | null;
+};
+
+const pickupIso = (pickup: PartnerPickupRecord | null): PickupView | null =>
+  pickup === null ? null : { ...pickup, pickupTime: pickup.pickupTime.toISOString() };
+
+function handoverView(record: HandoverRecord | undefined): HandoverView {
+  if (record === undefined) {
+    return { customersCanGetBag: false, sentToCharity: [], madeFrom: null, partnerPickup: null };
+  }
+  return {
+    ...record,
+    sentToCharity: record.sentToCharity.map((entry) => ({ ...entry, pickup: pickupIso(entry.pickup) })),
+    partnerPickup: pickupIso(record.partnerPickup),
   };
 }
 
@@ -581,9 +610,11 @@ export async function getListing(vendorId: string, id: string): Promise<ListingV
   const counts = await countListingReservations([listing.id], clock.now());
   // US-25 (D-117): the landfill record, once the vendor has made one.
   const landfill = await findLandfillRecord(listing.id);
+  const handovers = await findHandovers([listing.id], clock.now());
   return {
     ...(await present(listing)),
     reservations: counts.get(listing.id) ?? NO_BAGS,
+    handover: handoverView(handovers.get(listing.id)),
     landfill:
       landfill === undefined ? null : { bags: landfill.bags, recordedAt: landfill.recordedAt.toISOString() },
   };
@@ -596,14 +627,14 @@ export async function getListing(vendorId: string, id: string): Promise<ListingV
 export async function getMyListings(vendorId: string): Promise<ListingView[]> {
   await releaseExpiredHolds();
   const listings = await findVendorListings(vendorId);
-  const counts = await countListingReservations(
-    listings.map((listing) => listing.id),
-    clock.now(),
-  );
+  const ids = listings.map((listing) => listing.id);
+  const counts = await countListingReservations(ids, clock.now());
+  const handovers = await findHandovers(ids, clock.now());
   return Promise.all(
     listings.map(async (listing) => ({
       ...(await present(listing)),
       reservations: counts.get(listing.id) ?? NO_BAGS,
+      handover: handoverView(handovers.get(listing.id)),
     })),
   );
 }

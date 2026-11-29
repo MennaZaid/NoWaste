@@ -262,24 +262,32 @@ export async function cancelPartnerPickup(
 
 export interface PartnerCodeMatch {
   offerId: string;
+  /** The Donation or Compost offer the pickup is for (D-126: may differ from the listing the code was typed on). */
+  listingId: string;
   status: string;
   codeStatus: 'Active' | 'Used' | 'Void';
   pickupStart: Date;
   pickupEnd: Date;
 }
 
-/** FR-RES-10: the partner pickup of this listing whose code is `code` (an Active one first), or undefined. */
+/**
+ * FR-RES-10: the partner pickup of this listing whose code is `code` (an Active one first), or undefined. D-126: also
+ * the pickup of a Donation made from this listing (automatically, D-112, or as Zakat, D-113), so the vendor types
+ * every code on the offer's page.
+ */
 export async function findPartnerCodeOnListing(
   listingId: string,
   code: string,
 ): Promise<PartnerCodeMatch | undefined> {
   const result = await getPool().query<PartnerCodeMatch>(
-    `SELECT o.id AS "offerId", o.status, pc.status AS "codeStatus",
+    `SELECT o.id AS "offerId", o.listing_id AS "listingId", o.status, pc.status AS "codeStatus",
             l.pickup_start AS "pickupStart", l.pickup_end AS "pickupEnd"
      FROM pickup_codes pc
      JOIN partner_offers o ON o.id = pc.partner_offer_id
      JOIN listings l ON l.id = o.listing_id
-     WHERE o.listing_id = $1 AND pc.code = $2
+     WHERE pc.code = $2
+       AND (o.listing_id = $1 OR l.auto_from_listing_id = $1
+            OR l.id IN (SELECT z.donation_listing_id FROM zakat_donations z WHERE z.listing_id = $1))
      ORDER BY (pc.status = 'Active') DESC
      LIMIT 1`,
     [listingId, code],

@@ -11,6 +11,7 @@ import { createAccount, tokenFor } from './helpers/accounts.js';
 import {
   deleteAllUsers,
   readSettingValue,
+  insertOpenReservation,
   setBagsAvailable,
   setSettingValue,
   setUserStatus,
@@ -26,6 +27,7 @@ const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000).toISO
 const NORTH_KM = (km: number) => ({ latitude: SHOP.latitude + km / 111.2, longitude: SHOP.longitude });
 
 let consumer: string;
+let consumerId: string;
 let savedSetting: unknown;
 
 beforeAll(async () => {
@@ -38,6 +40,7 @@ beforeEach(async () => {
   await deleteAllUsers();
   const account = await createAccount(app, 'consumer');
   consumer = await tokenFor(app, account.email);
+  consumerId = account.id;
 });
 
 afterEach(async () => {
@@ -168,9 +171,11 @@ describe('FR-RES-01 only food a consumer can buy now is shown', () => {
     expect(ended.id).not.toBe(shown.id);
   });
 
-  test('FR-RES-06 D-122 a sold-out offer is still shown, after the others, with no bags left', async () => {
+  test('FR-RES-06 D-122 D-125 a sold-out offer is still shown, after the others, with no bags left', async () => {
     const soldOut = await offerAt(0);
+    // D-125: sold out to customers, one of whom could still free a bag.
     await setBagsAvailable(soldOut.id, 0);
+    await insertOpenReservation(soldOut.id, consumerId);
     const open = await offerAt(2);
 
     const offers = (await nearby()).body as { offers: (Offer & { bagsAvailable: number })[] };
@@ -179,9 +184,10 @@ describe('FR-RES-01 only food a consumer can buy now is shown', () => {
     expect(offers.offers[1]?.bagsAvailable).toBe(0);
   });
 
-  test('FR-RES-06 D-122 a sold-out offer opens, so the consumer can join the waitlist', async () => {
+  test('FR-RES-06 D-122 D-125 a sold-out offer opens, so the consumer can join the waitlist', async () => {
     const soldOut = await offerAt(0);
     await setBagsAvailable(soldOut.id, 0);
+    await insertOpenReservation(soldOut.id, consumerId);
 
     const response = await request(app)
       .get(`/listings/nearby/${soldOut.id}`)

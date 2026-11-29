@@ -22,6 +22,8 @@ export const colors = {
   leaf: '#6BAF5B',
   // D-96: a button that can no longer be pressed (for example "I'm on my way" after the one check-in) is grey.
   disabled: '#DEDCD6',
+  // US-40 (D-129): the amber of rating stars and of "★ 4.3 (12)"; the star shape and the text carry the meaning too.
+  rating: '#8A5A12',
 } as const;
 
 export type ColorName = keyof typeof colors;
@@ -56,6 +58,10 @@ export const textColorPairs: readonly [foreground: ColorName, background: ColorN
   ['error', 'errorBackground'],
   // A password rule that is not met after a failed submit.
   ['error', 'accent'],
+  // D-129: the stars and the average rating on cards, the offer page and the Ramadan-highlighted row.
+  ['rating', 'surface'],
+  ['rating', 'background'],
+  ['rating', 'accent'],
 ];
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

@@ -1,5 +1,7 @@
 // US-43 (FR-TGI-06, D-114): a Zakat receipt: number, vendor, food, bags, amount, charity, date and status (Paid,
 // Delivered or Refunded), in the reader's language. "Share as PDF" prints it with expo-print and opens the share sheet.
+// D-126 (phone test: the PDF could not be saved from the share sheet): "Save or print PDF" opens the phone's own
+// print screen, which has "Save as PDF" on Android and Save to Files on iPhone.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
@@ -27,6 +29,8 @@ export default function ZakatReceiptScreen() {
   const [failed, setFailed] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (token === null || typeof id !== 'string') return;
@@ -56,34 +60,48 @@ export default function ZakatReceiptScreen() {
     refunded: r.refundedAt === null ? null : formatDateTime(r.refundedAt, language),
   });
 
+  const htmlOf = (r: ZakatReceipt) =>
+    receiptHtml(
+      r,
+      {
+        title: t('zakat.receiptTitle'),
+        number: t('zakat.number'),
+        status: t('zakat.status'),
+        vendor: t('zakat.vendor'),
+        food: t('zakat.food'),
+        bags: t('zakat.bags'),
+        amount: t('zakat.amount'),
+        charity: t('zakat.charity'),
+        date: t('zakat.date'),
+        delivered: t('zakat.delivered'),
+        refunded: t('zakat.refunded'),
+      },
+      values(r),
+      language,
+    );
+
   async function share(r: ZakatReceipt) {
     setShareFailed(false);
     setSharing(true);
     try {
-      const html = receiptHtml(
-        r,
-        {
-          title: t('zakat.receiptTitle'),
-          number: t('zakat.number'),
-          status: t('zakat.status'),
-          vendor: t('zakat.vendor'),
-          food: t('zakat.food'),
-          bags: t('zakat.bags'),
-          amount: t('zakat.amount'),
-          charity: t('zakat.charity'),
-          date: t('zakat.date'),
-          delivered: t('zakat.delivered'),
-          refunded: t('zakat.refunded'),
-        },
-        values(r),
-        language,
-      );
-      const { uri } = await Print.printToFileAsync({ html });
+      const { uri } = await Print.printToFileAsync({ html: htmlOf(r) });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: t('zakat.receiptTitle') });
     } catch {
       setShareFailed(true);
     } finally {
       setSharing(false);
+    }
+  }
+
+  async function save(r: ZakatReceipt) {
+    setSaveFailed(false);
+    setSaving(true);
+    try {
+      await Print.printAsync({ html: htmlOf(r) });
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -126,6 +144,17 @@ export default function ZakatReceiptScreen() {
               busy={sharing}
               onPress={() => void share(receipt)}
             />
+            {saveFailed ? <Notice tone="error" message={t('zakat.saveFailed')} /> : null}
+            <Button
+              testID="zakat-save"
+              variant="secondary"
+              label={t('zakat.save')}
+              busy={saving}
+              onPress={() => void save(receipt)}
+            />
+            <AppText variant="caption" color="textMuted">
+              {t('zakat.saveHint')}
+            </AppText>
           </>
         ) : null}
       </View>

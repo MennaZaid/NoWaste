@@ -503,11 +503,137 @@ function validateOfferFilters(input, now) {
   const pickupBy = input.pickupBy === undefined ? null : parseTime(input.pickupBy);
   if (input.pickupBy !== undefined && (pickupBy === null || pickupBy < now.getTime()))
     fields.push('pickupBy');
+  // D-124: one food category, so the map can find what the assistant finds ("bread near me").
+  const foodCategory = input.foodCategory === undefined ? null : input.foodCategory;
+  if (foodCategory !== null && !FOOD_CATEGORIES.includes(foodCategory)) fields.push('foodCategory');
+  // D-129 (SRS 4.4 "filter by vendor rating"): only vendors whose average is at least this many stars (1 to 5).
+  const minRating = input.minRating === undefined ? null : input.minRating;
+  if (minRating !== null && !isRatingStars(minRating)) fields.push('minRating');
   if (fields.length > 0) return { ok: false, fields };
   return {
     ok: true,
-    value: { maxPrice, pickupBy: pickupBy === null ? null : new Date(pickupBy).toISOString() },
+    value: {
+      maxPrice,
+      pickupBy: pickupBy === null ? null : new Date(pickupBy).toISOString(),
+      foodCategory,
+      minRating,
+    },
   };
+}
+
+// US-40 (FR-TGI-01, D-129): a rating of the vendor is 1 to 5 whole stars with an optional review of at most the D-29
+// description length. The map's vendor rating filter offers these minimums (D-129).
+const RATING_STARS = Object.freeze({ min: 1, max: 5 });
+const RATING_FILTER_CHOICES = Object.freeze([4, 3]);
+const REVIEW_MAX = TEXT_LIMITS.description;
+
+function isRatingStars(value) {
+  return Number.isInteger(value) && value >= RATING_STARS.min && value <= RATING_STARS.max;
+}
+
+/**
+ * FR-TGI-01: checks a rating: `stars` a whole number from 1 to 5; `review` optional text of at most REVIEW_MAX
+ * characters after trimming (blank means none). Returns `{ ok, value: { stars, review } }` or `{ ok, fields }`.
+ */
+function validateRating(input) {
+  const fields = [];
+  const stars = input === null || typeof input !== 'object' ? undefined : input.stars;
+  const review = input === null || typeof input !== 'object' ? undefined : input.review;
+  if (!isRatingStars(stars)) fields.push('stars');
+  if (!isValidOptionalText(review, REVIEW_MAX)) fields.push('review');
+  if (fields.length > 0) return { ok: false, fields };
+  return { ok: true, value: { stars, review: isBlank(review) ? null : review.trim() } };
+}
+
+/**
+ * D-124 (FR-AST-01): the text typed to the assistant, trimmed; empty or longer than `maxLength` characters (settings
+ * row ASSISTANT) is refused.
+ */
+function validateAssistantText(text, maxLength) {
+  if (typeof text !== 'string') return { ok: false };
+  const value = text.trim();
+  if (value === '' || Array.from(value).length > maxLength) return { ok: false };
+  return { ok: true, value };
+}
+
+// D-127 (NFR-06): the language of a chat message and of an answer, so the answer comes in the customer's language and
+// is read aloud with the right voice. Shop and food names are often English inside Arabic text, so the rules count
+// words: a word with an Arabic letter is Arabic, a word with a Latin letter is English.
+const ARABIC_LETTER = /[؀-ۿݐ-ݿࢠ-ࣿ]/;
+const LATIN_LETTER = /[A-Za-z]/;
+
+function wordCounts(text) {
+  const words = typeof text === 'string' ? text.split(/\s+/) : [];
+  let arabic = 0;
+  let latin = 0;
+  for (const word of words) {
+    if (ARABIC_LETTER.test(word)) arabic += 1;
+    else if (LATIN_LETTER.test(word)) latin += 1;
+  }
+  return { arabic, latin };
+}
+
+/** D-127: the customer's message is Arabic when it has any Arabic word ("فيه cinnamon roll؟"), otherwise English. */
+function messageLanguage(text) {
+  return wordCounts(text).arabic > 0 ? 'ar' : 'en';
+}
+
+/** D-127: the language most of a text is written in (a tie is Arabic); used for the read-aloud voice. */
+function mostlyLanguage(text) {
+  const { arabic, latin } = wordCounts(text);
+  return arabic >= latin && arabic > 0 ? 'ar' : 'en';
+}
+
+/**
+ * D-127: whether an answer is in the expected language. An Arabic answer needs Arabic words (English names inside are
+ * fine); an English answer must not be mostly Arabic (an Arabic shop name inside is fine).
+ */
+function answerInLanguage(text, language) {
+  const { arabic, latin } = wordCounts(text);
+  return language === 'ar' ? arabic > 0 : arabic <= latin;
+}
+
+/** D-124 (FR-AST-02): what a consumer may ask about an offer shown by the assistant. */
+const ASSISTANT_OFFER_QUESTIONS = Object.freeze(['pickup_end', 'price', 'bags_left']);
+
+/** A positive number, also when written as text with Arabic-Indic digits ("٥٠"); otherwise null. */
+function positiveNumber(value) {
+  const number =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(toLatinDigits(value.trim())) : NaN;
+  return value !== '' && Number.isFinite(number) && number > 0 ? number : null;
+}
+
+/**
+ * D-124: reads what the language model understood. It never fails: a search keeps only the filter values that are
+ * valid (a wrong value is dropped, so it cannot narrow the search wrongly); a question needs a known topic; anything
+ * else is "not_understood". The values are checked again against the settings by the server.
+ */
+function readAssistantIntent(raw) {
+  const notUnderstood = { intent: 'not_understood' };
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return notUnderstood;
+  if (raw.intent === 'search') {
+    return {
+      intent: 'search',
+      filters: {
+        foodCategory: FOOD_CATEGORIES.includes(raw.foodCategory) ? raw.foodCategory : null,
+        maxPrice: positiveNumber(raw.maxPrice),
+        radiusKm: positiveNumber(raw.radiusKm),
+        pickupByTime: parseClockTime(raw.pickupByTime),
+        // D-129: the vendor rating filter, like the map's.
+        minRating: isRatingStars(positiveNumber(raw.minRating)) ? positiveNumber(raw.minRating) : null,
+      },
+    };
+  }
+  if (raw.intent === 'offer_question') {
+    if (!ASSISTANT_OFFER_QUESTIONS.includes(raw.about)) return notUnderstood;
+    return {
+      intent: 'offer_question',
+      about: raw.about,
+      which: isWholeNumberFrom(raw.which, 1) ? raw.which : null,
+    };
+  }
+  if (raw.intent === 'my_reservation') return { intent: 'my_reservation' };
+  return notUnderstood;
 }
 
 /**
@@ -609,6 +735,10 @@ module.exports = {
   validateQuickPost,
   validateBranch,
   validateOfferFilters,
+  RATING_STARS,
+  RATING_FILTER_CHOICES,
+  REVIEW_MAX,
+  validateRating,
   validateCardInput,
   parsePickupCode,
   pickupStartProblem,
@@ -616,6 +746,12 @@ module.exports = {
   REJECTION_REASONS,
   REJECTION_NOTE_MAX,
   validateRejection,
+  validateAssistantText,
+  messageLanguage,
+  mostlyLanguage,
+  answerInLanguage,
+  ASSISTANT_OFFER_QUESTIONS,
+  readAssistantIntent,
   validateRamadanTimes,
   ramadanHighlight,
 };

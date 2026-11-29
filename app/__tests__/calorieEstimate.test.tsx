@@ -56,6 +56,10 @@ jest.mock('@/api/client', () => ({
   getDestinations: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
   getNearbyOffers: jest.fn(),
   getOffer: jest.fn(),
+  // D-129: the offer page also loads the shop's reviews.
+  getOfferReviews: jest
+    .fn()
+    .mockResolvedValue({ kind: 'ok', reviews: { average: null, count: 0, reviews: [] } }),
   getNoShowStanding: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
 }));
 

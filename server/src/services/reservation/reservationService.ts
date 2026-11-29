@@ -80,6 +80,8 @@ export interface ReservationView {
   /** FR-RES-10; D-97: only from the slot start. */
   pickupCode: string | null;
   createdAt: string;
+  /** US-40 (FR-TGI-01, D-129): the consumer's rating of the vendor; a Completed reservation without one can be rated. */
+  rating: { stars: number; review: string | null } | null;
   listing: {
     id: string;
     nameAr: string | null;
@@ -108,6 +110,7 @@ function toView(r: ReservationRecord): ReservationView {
     // D-97: the code is given from the slot start.
     pickupCode: !notCollected && slotStarted(r.slotStart, now) ? r.pickupCode : null,
     createdAt: r.createdAt.toISOString(),
+    rating: r.rating,
     listing: {
       id: r.listingId,
       ...r.listing,

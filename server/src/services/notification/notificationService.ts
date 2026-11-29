@@ -1,5 +1,6 @@
 // C-18 Notification Service, INotification (SDD 3.2.1): builds the consumer's notifications (FR-RES-11): a reservation
-// confirmed, a reservation released, a waitlisted bag offered (US-29) and the pickup window open. Decision D-121
+// confirmed, a reservation released, a waitlisted bag offered (US-29), the pickup window open, and (US-40, D-129) a
+// collected bag to rate. Decision D-121
 // (option A, 2026-11-28): every notification is kept and listed in the app (IF-SW-06); it is also handed to the Push
 // Adapter (C-25), which stays off until a development build exists (D-118). The data holds ids, names and times only;
 // the phone writes the text in its language (NFR-06). A failure here never stops the reservation flow.
@@ -51,6 +52,11 @@ async function aboutReservation(reservationId: string, kind: PushKind, at?: Date
 /** FR-RES-11: a no-card hold was made, or a card payment approved. */
 export function notifyReservationConfirmed(reservationId: string): Promise<void> {
   return aboutReservation(reservationId, 'reservation_confirmed');
+}
+
+/** US-40 (FR-TGI-01, D-129): the bag was handed over; the consumer is asked to rate the vendor. */
+export function notifyRateVendor(reservationId: string): Promise<void> {
+  return aboutReservation(reservationId, 'rate_vendor');
 }
 
 /** FR-RES-11: the hold ran out and the bag was released (FR-RES-05). */

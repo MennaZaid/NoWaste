@@ -46,11 +46,20 @@ export function VendorReservations({
   token,
   listingId,
   ended = false,
+  partnerListing = false,
+  onHandedOver,
 }: {
   token: string;
   listingId: string;
   /** D-102: the pickup has ended (the counts say "not collected" instead of "waiting"). */
   ended?: boolean;
+  /**
+   * D-125: a Donation or Compost offer. Customers never reserve it, so only the code box is shown (the partner's code,
+   * D-110); its partner is shown above, not "No bags reserved" or "No reservations yet".
+   */
+  partnerListing?: boolean;
+  /** D-126: called after a bag (or a charity's Donation) was handed over. */
+  onHandedOver?: () => void;
 }) {
   const { t } = useTranslation();
   const { direction, language } = useLanguage();
@@ -115,6 +124,7 @@ export function VendorReservations({
       setCode('');
       setMessage({ tone: 'info', key: 'partnerOffers.charityHandedOver', values: { name: charity.name } });
       reload();
+      onHandedOver?.();
       return;
     }
     if (result.kind === 'ok') {
@@ -130,6 +140,7 @@ export function VendorReservations({
         values: { number: result.reservation.number },
       });
       reload();
+      onHandedOver?.();
       return;
     }
     setFound(null);
@@ -244,7 +255,7 @@ export function VendorReservations({
       ) : null}
 
       {failed ? <Notice tone="error" message={t('vendorReservations.failed')} /> : null}
-      {view === null ? (
+      {partnerListing ? null : view === null ? (
         failed ? null : (
           <ActivityIndicator color={colors.primary} />
         )

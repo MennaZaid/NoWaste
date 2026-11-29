@@ -327,15 +327,69 @@ export interface OfferFilters {
   maxPrice: number | null;
   /** ISO time the consumer can come by: offers whose pickup starts by then. */
   pickupBy: string | null;
+  /** D-124: one food category. */
+  foodCategory: FoodCategory | null;
+  /** D-129: only vendors whose average rating is at least this many stars. */
+  minRating: number | null;
 }
 
-export type OfferFilterField = 'maxPrice' | 'pickupBy';
+export type OfferFilterField = 'maxPrice' | 'pickupBy' | 'foodCategory' | 'minRating';
 
-/** D-87: checks the filters; `pickupBy` must not be in the past. */
+/** D-87: checks the filters; `pickupBy` must not be in the past; D-124: `foodCategory` must be known. */
 export declare function validateOfferFilters(
-  input: { maxPrice?: unknown; pickupBy?: unknown },
+  input: { maxPrice?: unknown; pickupBy?: unknown; foodCategory?: unknown; minRating?: unknown },
   now: Date,
 ): { ok: true; value: OfferFilters } | { ok: false; fields: OfferFilterField[] };
+
+/** US-40 (D-129): whole stars of a rating, 1 to 5. */
+export declare const RATING_STARS: Readonly<{ min: number; max: number }>;
+/** D-129: the minimums the map's vendor rating filter offers. */
+export declare const RATING_FILTER_CHOICES: readonly number[];
+/** D-129: the longest review (the D-29 description limit). */
+export declare const REVIEW_MAX: number;
+
+/** FR-TGI-01: checks a rating; a blank review becomes null. */
+export declare function validateRating(
+  input: unknown,
+): { ok: true; value: { stars: number; review: string | null } } | { ok: false; fields: ('stars' | 'review')[] };
+
+/** D-124: the typed text, trimmed; empty or longer than `maxLength` is refused. */
+export declare function validateAssistantText(
+  text: unknown,
+  maxLength: number,
+): { ok: true; value: string } | { ok: false };
+
+/** D-127: the customer's message is Arabic when it has any Arabic word, otherwise English. */
+export declare function messageLanguage(text: unknown): 'ar' | 'en';
+
+/** D-127: the language most of a text is written in (a tie is Arabic); the read-aloud voice. */
+export declare function mostlyLanguage(text: unknown): 'ar' | 'en';
+
+/** D-127: whether an answer is in the expected language (names in the other language inside are fine). */
+export declare function answerInLanguage(text: unknown, language: 'ar' | 'en'): boolean;
+
+export declare const ASSISTANT_OFFER_QUESTIONS: readonly ['pickup_end', 'price', 'bags_left'];
+export type AssistantOfferQuestion = (typeof ASSISTANT_OFFER_QUESTIONS)[number];
+
+/** D-124: the search filters the language model understood; a value that was not valid is null. */
+export interface AssistantSearchFilters {
+  foodCategory: FoodCategory | null;
+  maxPrice: number | null;
+  radiusKm: number | null;
+  /** "HH:MM", local time. */
+  pickupByTime: string | null;
+  /** D-129: only vendors rated at least this many stars. */
+  minRating: number | null;
+}
+
+export type AssistantIntent =
+  | { intent: 'search'; filters: AssistantSearchFilters }
+  | { intent: 'offer_question'; about: AssistantOfferQuestion; which: number | null }
+  | { intent: 'my_reservation' }
+  | { intent: 'not_understood' };
+
+/** D-124: reads the language model's answer; anything unexpected is not_understood. */
+export declare function readAssistantIntent(raw: unknown): AssistantIntent;
 
 /** D-99: a well-formed card for the pretend bank (only the format is checked). */
 export interface CardInput {

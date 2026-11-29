@@ -273,6 +273,20 @@ export async function insertCompletedReservation(
   );
 }
 
+/** US-40 (D-129): a reservation of one bag in `status`, without changing the bag count; returns its id. */
+export async function insertReservationWithStatus(
+  listingId: string,
+  consumerId: string,
+  status: string,
+): Promise<string> {
+  const result = await getPool().query<{ id: string }>(
+    `INSERT INTO reservations (listing_id, consumer_id, method, status, price_paid, hold_expires_at)
+     VALUES ($1, $2, 'card', $3, 40, CASE WHEN $3 = 'Held' THEN now() END) RETURNING id`,
+    [listingId, consumerId, status],
+  );
+  return result.rows[0]?.id ?? '';
+}
+
 /** US-44: the listing became a Donation or Compost offer and a partner took it (`status` Completed or Accepted). */
 export async function insertPartnerPickup(
   listingId: string,
@@ -335,4 +349,28 @@ export async function readLandfillRecords(listingId: string) {
     [listingId],
   );
   return result.rows;
+}
+
+/**
+ * D-125: a customer's open (Confirmed) reservation of a listing whose bag is already counted as taken (the bag count
+ * is not changed), so a sold-out offer still has a bag that could come back.
+ */
+export async function insertOpenReservation(listingId: string, consumerId: string): Promise<void> {
+  await getPool().query(
+    `INSERT INTO reservations (listing_id, consumer_id, method, status) VALUES ($1, $2, 'card', 'Confirmed')`,
+    [listingId, consumerId],
+  );
+}
+
+/** D-125: a bag of the listing set aside for a waiting consumer (waitlist entry Offered until `expiresAt`). */
+export async function insertOfferedWaitlistEntry(
+  listingId: string,
+  consumerId: string,
+  expiresAt: Date,
+): Promise<void> {
+  await getPool().query(
+    `INSERT INTO waitlist_entries (listing_id, consumer_id, status, offer_expires_at, created_at)
+     VALUES ($1, $2, 'Offered', $3, now())`,
+    [listingId, consumerId, expiresAt],
+  );
 }

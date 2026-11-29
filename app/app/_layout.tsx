@@ -71,12 +71,14 @@ function Navigator() {
           <Stack.Screen name="listings/[id]" options={{ title: t('listing.detailsTitle') }} />
           <Stack.Screen name="listings/index" options={{ title: t('myListings.title') }} />
           <Stack.Screen name="vendor/hours" options={{ title: t('openingHours.title') }} />
+          <Stack.Screen name="vendor/ratings" options={{ title: t('rating.myTitle') }} />
           <Stack.Screen name="offers/[id]" options={{ title: t('offers.detailsTitle') }} />
           <Stack.Screen name="reservations/[id]" options={{ title: t('reservation.title') }} />
           <Stack.Screen name="reservations/index" options={{ title: t('profile.active') }} />
           <Stack.Screen name="profile" options={{ title: t('profile.edit') }} />
           <Stack.Screen name="impact" options={{ title: t('impact.title') }} />
           <Stack.Screen name="pay/[id]" options={{ title: t('payment.title') }} />
+          <Stack.Screen name="assistant" options={{ title: t('assistant.title') }} />
         </Stack>
         <StatusBar style="dark" />
       </View>

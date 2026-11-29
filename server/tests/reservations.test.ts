@@ -225,6 +225,10 @@ describe('FR-RES-10 D-92 the pickup code', () => {
   });
 });
 
+// These two tests first make 8 or 10 customer accounts. bcryptjs hashes each password (cost 12) on one thread, about
+// 2 s per account on a slow laptop, so they get a longer time limit; what they check is unchanged.
+const SETUP_LIMIT_MS = 60_000;
+
 describe('FR-RES-07 E-RES-02 no over-reservation', () => {
   test('E-RES-02 when the last bag is taken, the next customer is refused', async () => {
     await setBagsAvailable(listingId, 1);
@@ -237,29 +241,37 @@ describe('FR-RES-07 E-RES-02 no over-reservation', () => {
     expect(response.body).toEqual({ error: 'E-RES-02' });
   });
 
-  test('FR-RES-07 eight customers reserve the last bag at the same moment: only one succeeds', async () => {
-    await setBagsAvailable(listingId, 1);
-    const others = [];
-    for (let i = 0; i < 8; i += 1) others.push(await newConsumer());
+  test(
+    'FR-RES-07 eight customers reserve the last bag at the same moment: only one succeeds',
+    async () => {
+      await setBagsAvailable(listingId, 1);
+      const others = [];
+      for (let i = 0; i < 8; i += 1) others.push(await newConsumer());
 
-    const responses = await Promise.all(others.map((other) => reserve(other.token)));
+      const responses = await Promise.all(others.map((other) => reserve(other.token)));
 
-    expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
-    expect(
-      responses.filter((r) => r.status === 409 && (r.body as { error: string }).error === 'E-RES-02'),
-    ).toHaveLength(7);
-    expect((await readListingRow(listingId))?.bags_available).toBe(0);
-  });
+      expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(
+        responses.filter((r) => r.status === 409 && (r.body as { error: string }).error === 'E-RES-02'),
+      ).toHaveLength(7);
+      expect((await readListingRow(listingId))?.bags_available).toBe(0);
+    },
+    SETUP_LIMIT_MS,
+  );
 
-  test('FR-RES-07 ten customers reserve 3 bags at the same moment: exactly 3 succeed', async () => {
-    const others = [];
-    for (let i = 0; i < 10; i += 1) others.push(await newConsumer());
+  test(
+    'FR-RES-07 ten customers reserve 3 bags at the same moment: exactly 3 succeed',
+    async () => {
+      const others = [];
+      for (let i = 0; i < 10; i += 1) others.push(await newConsumer());
 
-    const responses = await Promise.all(others.map((other) => reserve(other.token)));
+      const responses = await Promise.all(others.map((other) => reserve(other.token)));
 
-    expect(responses.filter((r) => r.status === 201)).toHaveLength(3);
-    expect((await readListingRow(listingId))?.bags_available).toBe(0);
-  });
+      expect(responses.filter((r) => r.status === 201)).toHaveLength(3);
+      expect((await readListingRow(listingId))?.bags_available).toBe(0);
+    },
+    SETUP_LIMIT_MS,
+  );
 });
 
 describe('FR-RES-04 "I\'m on my way" check-in', () => {

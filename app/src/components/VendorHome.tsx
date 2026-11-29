@@ -4,7 +4,7 @@
 // comes back into view; until they are known, neither way to post is shown.
 import { useCallback, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { getShop, type Shop } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
@@ -92,6 +92,16 @@ export function VendorHome() {
         accessibilityHint={t('vendorHome.openingHoursHint')}
         onPress={() => {
           router.push('/vendor/hours');
+        }}
+      />
+      {/* US-40 (FR-TGI-02, D-129): the shop's own ratings and reviews. */}
+      <Button
+        testID="home-my-ratings"
+        variant="secondary"
+        label={t('vendorHome.myRatings')}
+        accessibilityHint={t('vendorHome.myRatingsHint')}
+        onPress={() => {
+          router.push('/vendor/ratings' as Href);
         }}
       />
       {/* US-23 (FR-RTE-11, D-112): automatic charity offers. */}

@@ -40,6 +40,10 @@ jest.mock('@/api/client', () => ({
   downloadListingPhoto: jest.fn().mockResolvedValue(null),
   getNoShowStanding: jest.fn().mockResolvedValue({ kind: 'unexpected' }),
   getOffer: jest.fn(),
+  // D-129: the offer page also loads the shop's reviews.
+  getOfferReviews: jest
+    .fn()
+    .mockResolvedValue({ kind: 'ok', reviews: { average: null, count: 0, reviews: [] } }),
   getZakatCharities: jest.fn(),
   createCardToken: jest.fn(),
   donateZakat: jest.fn(),
@@ -53,7 +57,7 @@ jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
 }));
 
-jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
+jest.mock('expo-print', () => ({ printToFileAsync: jest.fn(), printAsync: jest.fn() }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 
 const store = (SecureStore as unknown as { __secureStore: Map<string, string> }).__secureStore;
@@ -68,6 +72,7 @@ const mocked = {
   list: jest.mocked(getMyZakat),
   print: jest.mocked(Print.printToFileAsync),
   share: jest.mocked(Sharing.shareAsync),
+  printScreen: jest.mocked(Print.printAsync),
 };
 
 const OFFER = {
@@ -142,6 +147,7 @@ beforeEach(async () => {
   mocked.list.mockResolvedValue({ kind: 'ok', receipts: [RECEIPT] });
   mocked.print.mockResolvedValue({ uri: 'file:///receipt.pdf', numberOfPages: 1 });
   mocked.share.mockResolvedValue(undefined);
+  mocked.printScreen.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -261,6 +267,27 @@ describe('FR-TGI-06 the receipt', () => {
     const html = String(mocked.print.mock.calls[0]?.[0]?.html);
     expect(html).toContain('ZK-2026-000001');
     expect(html).toContain('Giza Food Bank');
+  });
+
+  test('FR-TGI-06 D-126 Save or print PDF opens the phone print screen with the receipt, and says how to save it', async () => {
+    await openReceipt();
+
+    expect(screen.getByText(en.zakat.saveHint)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: en.zakat.save }));
+
+    await waitFor(() => expect(mocked.printScreen).toHaveBeenCalledTimes(1));
+    const html = String(mocked.printScreen.mock.calls[0]?.[0]?.html);
+    expect(html).toContain('ZK-2026-000001');
+    expect(html).toContain('Giza Food Bank');
+  });
+
+  test('FR-TGI-06 D-126 when the print screen cannot open, the receipt says so', async () => {
+    mocked.printScreen.mockRejectedValue(new Error('no printing'));
+    await openReceipt();
+
+    await fireEvent.press(screen.getByRole('button', { name: en.zakat.save }));
+
+    expect(await screen.findByText(en.zakat.saveFailed)).toBeOnTheScreen();
   });
 
   test('FR-TGI-06 the receipts list opens from Zakat receipts', async () => {

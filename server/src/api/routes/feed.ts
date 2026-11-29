@@ -2,10 +2,15 @@
 import type { RequestHandler } from 'express';
 import { getOffer, getOfferPhoto, nearbyOffers } from '../../services/routing-feed/feedService.js';
 
-/** GET /listings/nearby?latitude&longitude&radiusKm, with the optional D-87 filters maxPrice and pickupBy */
+/**
+ * GET /listings/nearby?latitude&longitude&radiusKm, with the optional D-87 filters maxPrice and pickupBy and the D-124
+ * filter foodCategory, the D-127 filter name and the D-129 filter minRating
+ */
 export const nearbyOffersHandler: RequestHandler = async (req, res) => {
-  const { latitude, longitude, radiusKm, maxPrice, pickupBy } = req.query;
-  res.json(await nearbyOffers({ latitude, longitude, radiusKm, maxPrice, pickupBy }));
+  const { latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory, name, minRating } = req.query;
+  res.json(
+    await nearbyOffers({ latitude, longitude, radiusKm, maxPrice, pickupBy, foodCategory, name, minRating }),
+  );
 };
 
 /** GET /listings/nearby/:id: the product page. */

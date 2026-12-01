@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
+import { Icon } from './Icon';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { colors, minTouchSize, radius, spacing } from '@/theme';
 
@@ -50,9 +51,7 @@ export function SelectField<T extends string>({
         <AppText color={chosen === undefined ? 'placeholder' : 'text'} style={styles.boxText}>
           {chosen?.label ?? placeholder}
         </AppText>
-        <AppText color="textMuted" importantForAccessibility="no">
-          ▾
-        </AppText>
+        <Icon name="chevronDown" size={20} color="textMuted" />
       </Pressable>
       {invalid ? (
         <AppText variant="caption" color="error" accessibilityLiveRegion="polite">

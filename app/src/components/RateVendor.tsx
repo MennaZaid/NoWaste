@@ -10,7 +10,7 @@ import { rateReservation, type Reservation } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Notice } from './Notice';
@@ -145,9 +145,10 @@ const styles = StyleSheet.create({
   box: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
 });

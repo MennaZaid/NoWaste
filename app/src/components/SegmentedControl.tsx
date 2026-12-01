@@ -74,7 +74,7 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     padding: spacing.xs,
     gap: spacing.xs,
   },
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     minHeight: minTouchSize - 4,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.lg,
     justifyContent: 'center',
     alignItems: 'center',

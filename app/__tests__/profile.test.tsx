@@ -123,7 +123,7 @@ afterEach(() => {
 
 async function openMenu() {
   await renderApp('/home');
-  await fireEvent.press(await screen.findByTestId('header-profile'));
+  await fireEvent.press(await screen.findByTestId('tab-profile'));
   return screen.findByTestId('profile-menu');
 }
 
@@ -131,7 +131,7 @@ describe('D-94 the profile icon and its menu', () => {
   test('D-94 the consumer home has a profile icon that opens Active reservations, Past reservations and Edit profile', async () => {
     const menu = await openMenu();
 
-    expect(screen.getByTestId('header-profile')).toHaveProp('accessibilityLabel', 'Profile menu');
+    expect(screen.getByTestId('tab-profile')).toHaveProp('accessibilityLabel', 'Profile menu');
     expect(within(menu).getByText('Active reservations')).toBeOnTheScreen();
     expect(within(menu).getByText('Past reservations')).toBeOnTheScreen();
     expect(within(menu).getByText('Edit profile')).toBeOnTheScreen();

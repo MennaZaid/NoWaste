@@ -43,6 +43,7 @@ import { BranchForm, EMPTY_BRANCH, branchBody, type BranchDraft } from '@/compon
 import { LocationPicker } from '@/components/LocationPicker';
 import type { Coordinates } from '@/components/MapView';
 import { Notice } from '@/components/Notice';
+import { ROLE_ICONS } from '@/components/Icon';
 import { OptionList } from '@/components/OptionList';
 import { PasswordRules } from '@/components/PasswordRules';
 import { Screen } from '@/components/Screen';
@@ -330,17 +331,26 @@ export default function RegisterScreen() {
           : t('errors.unexpected');
 
   return (
-    <Screen scroll>
-      <AppText color="textMuted">
-        {reapplying
-          ? t('rejection.reapplyIntro')
-          : isConsumer
-            ? t('register.intro')
-            : isPartner
-              ? t('register.introPartner')
-              : t('register.introVendor')}
-      </AppText>
-
+    <Screen
+      scroll
+      // D-134: the mockups' green top with the title and the intro, the form on the cream panel.
+      hero={
+        <>
+          <AppText variant="title" color="onPrimary">
+            {t('register.title')}
+          </AppText>
+          <AppText color="onPrimaryMuted">
+            {reapplying
+              ? t('rejection.reapplyIntro')
+              : isConsumer
+                ? t('register.intro')
+                : isPartner
+                  ? t('register.introPartner')
+                  : t('register.introVendor')}
+          </AppText>
+        </>
+      }
+    >
       {invalid.length > 0 ? (
         <Notice
           testID="register-errors"
@@ -494,6 +504,7 @@ export default function RegisterScreen() {
             value: type,
             label: t(`accountTypes.${type}`),
             description: t(`accountTypes.${type}Description`),
+            icon: ROLE_ICONS[type],
           }))}
           selected={partnerType === null ? [] : [partnerType]}
           onToggle={(type) => {

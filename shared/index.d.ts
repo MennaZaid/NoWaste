@@ -345,13 +345,34 @@ export declare function validateOfferFilters(
 export declare const RATING_STARS: Readonly<{ min: number; max: number }>;
 /** D-129: the minimums the map's vendor rating filter offers. */
 export declare const RATING_FILTER_CHOICES: readonly number[];
+/** US-48 (D-133): the types of a bad-bag report. */
+export type BadBagKind = 'Spoiled' | 'Not as described';
+export declare const BAD_BAG_KINDS: readonly BadBagKind[];
+/** D-133: the longest administrator note (the D-29 description limit). */
+export declare const MODERATION_NOTE_MAX: number;
+/** D-133: what the administrator decides on a report or a flag. */
+export type ModerationAction = 'no_action' | 'warn' | 'suspend';
+export declare const MODERATION_ACTIONS: readonly ModerationAction[];
+/** FR-TGI-09: checks a bad-bag report; the reason is trimmed, a blank photoKey is null. */
+export declare function validateBadBagReport(
+  input: unknown,
+):
+  | { ok: true; value: { kind: BadBagKind; reason: string; photoKey: string | null } }
+  | { ok: false; fields: ('kind' | 'reason' | 'photoKey')[] };
+/** D-133: an optional administrator note; blank is null. */
+export declare function validateModerationNote(
+  note: unknown,
+): { ok: true; value: string | null } | { ok: false };
+
 /** D-129: the longest review (the D-29 description limit). */
 export declare const REVIEW_MAX: number;
 
 /** FR-TGI-01: checks a rating; a blank review becomes null. */
 export declare function validateRating(
   input: unknown,
-): { ok: true; value: { stars: number; review: string | null } } | { ok: false; fields: ('stars' | 'review')[] };
+):
+  | { ok: true; value: { stars: number; review: string | null } }
+  | { ok: false; fields: ('stars' | 'review')[] };
 
 /** D-124: the typed text, trimmed; empty or longer than `maxLength` is refused. */
 export declare function validateAssistantText(

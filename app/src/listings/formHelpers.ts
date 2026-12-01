@@ -41,7 +41,9 @@ export async function preparePhoto(
   }
   if (small === null) return { kind: 'tooLarge' };
   const result =
-    options === undefined ? await uploadListingPhoto(token, small) : await uploadListingPhoto(token, small, options);
+    options === undefined
+      ? await uploadListingPhoto(token, small)
+      : await uploadListingPhoto(token, small, options);
   // No connection or an unexpected answer is a failed upload: the form offers Retry (E-LST-02).
   return result.kind === 'unreachable' || result.kind === 'unexpected' ? { kind: 'failed' } : result;
 }

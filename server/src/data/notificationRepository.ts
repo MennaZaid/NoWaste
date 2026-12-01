@@ -6,7 +6,14 @@ export type NotificationKind =
   | 'reservation_released'
   | 'waitlist_offer'
   | 'window_open'
-  | 'rate_vendor';
+  | 'rate_vendor'
+  // US-08, US-42, US-48, US-49 (D-133).
+  | 'reservation_cancelled'
+  | 'account_warned'
+  | 'account_suspended'
+  | 'account_reinstated'
+  | 'account_flagged'
+  | 'bad_bag_report';
 
 export interface NotificationRecord {
   id: string;

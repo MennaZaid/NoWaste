@@ -3,6 +3,7 @@
 // Rows follow the layout direction, so in Arabic the mark sits on the right.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 import { colors, minTouchSize, radius, spacing } from '@/theme';
 
 export interface ListOption<T extends string> {
@@ -11,6 +12,8 @@ export interface ListOption<T extends string> {
   description?: string;
   /** Shown but cannot be chosen (for example landfill until US-25). */
   disabled?: boolean;
+  /** D-134: a decorative icon in a soft tile at the start of the row, as in the mockups (role, food type). */
+  icon?: IconName;
 }
 
 interface OptionListProps<T extends string> {
@@ -44,6 +47,15 @@ export function OptionList<T extends string>({
       >
         {options.map((option) => {
           const checked = selected.includes(option.value);
+          const mark = (
+            <View style={[multiple ? styles.box : styles.circle, checked && styles.markChecked]}>
+              {checked ? (
+                <AppText variant="caption" color="onPrimary" center style={styles.tick}>
+                  {multiple ? '✓' : '●'}
+                </AppText>
+              ) : null}
+            </View>
+          );
           return (
             <Pressable
               key={option.value}
@@ -62,13 +74,12 @@ export function OptionList<T extends string>({
                 pressed && styles.pressed,
               ]}
             >
-              <View style={[multiple ? styles.box : styles.circle, checked && styles.markChecked]}>
-                {checked ? (
-                  <AppText variant="caption" color="onPrimary" center style={styles.tick}>
-                    {multiple ? '✓' : '●'}
-                  </AppText>
-                ) : null}
-              </View>
+              {option.icon !== undefined ? (
+                <View style={[styles.tile, checked && styles.tileChecked]}>
+                  <Icon name={option.icon} size={22} color={checked ? 'onPrimary' : 'cta'} />
+                </View>
+              ) : null}
+              {option.icon === undefined ? mark : null}
               <View style={styles.text}>
                 <AppText variant="label">{option.label}</AppText>
                 {option.description !== undefined ? (
@@ -77,6 +88,8 @@ export function OptionList<T extends string>({
                   </AppText>
                 ) : null}
               </View>
+              {/* With an icon, the mark sits at the end of the row, as in the mockups. */}
+              {option.icon !== undefined ? mark : null}
             </Pressable>
           );
         })}
@@ -106,10 +119,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: minTouchSize,
-    paddingVertical: spacing.sm,
+    minHeight: minTouchSize + 12,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -126,23 +139,24 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   box: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.sm / 2,
+    width: 26,
+    height: 26,
+    borderRadius: 7,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.border,
     justifyContent: 'center',
   },
   circle: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: radius.pill,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.border,
     justifyContent: 'center',
   },
   markChecked: {
     backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   tick: {
     lineHeight: 18,
@@ -151,5 +165,16 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: 2,
+  },
+  tile: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ctaSoft,
+  },
+  tileChecked: {
+    backgroundColor: colors.primary,
   },
 });

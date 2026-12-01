@@ -926,8 +926,16 @@
       "reservation_released": "Your hold on {{name}} at {{shop}} ran out, so the bag was released.",
       "waitlist_offer": "A bag of {{name}} at {{shop}} is set aside for you until {{time}}. Reserve it before then.",
       "window_open": "Pickup has started: your bag of {{name}} at {{shop}} is ready to collect.",
-      "rate_vendor": "You collected {{name}} from {{shop}}. How was it? Tap to rate the shop."
-    }
+      "rate_vendor": "You collected {{name}} from {{shop}}. How was it? Tap to rate the shop.",
+      "reservation_cancelled": "Your reservation of {{name}} at {{shop}} was cancelled by NoWaste. A card payment is refunded in full.",
+      "account_warned_bad_bag": "Warning from the NoWaste team about a customer's report of a bad bag.",
+      "account_warned_no_shows": "Warning from the NoWaste team: you missed several pickups. Please cancel if you cannot come.",
+      "account_suspended": "Your account was suspended by the NoWaste team.",
+      "account_reinstated": "Your account is active again.",
+      "account_flagged": "{{contact}} missed {{noShows}} pickups. Review the flagged customer.",
+      "bad_bag_report": "New bad-bag report about {{name}} at {{shop}}."
+    },
+    "note": "Note: {{note}}"
   },
   "rating": {
     "title": "Rate the shop",
@@ -959,5 +967,119 @@
     "myTitle": "My shop’s ratings",
     "myEmpty": "No ratings yet. Customers can rate your shop after they collect a bag.",
     "myFailed": "Could not load your ratings. Check your connection and try again."
+  },
+  "report": {
+    "open": "Report a problem with this bag",
+    "title": "Report a problem with this bag",
+    "hint": "Your report goes to the NoWaste team, who review it. You can report a bag once.",
+    "kindLabel": "What was wrong?",
+    "kinds": {
+      "spoiled": "Spoiled",
+      "notAsDescribed": "Not as described"
+    },
+    "reasonLabel": "What happened?",
+    "reasonPlaceholder": "For example: the bread smelled sour",
+    "reasonCount": "{{count}} of {{max}} characters",
+    "photoLabel": "Photo of the bag (optional)",
+    "send": "Send report",
+    "back": "Back",
+    "chooseKind": "Choose what was wrong.",
+    "reasonNeeded": "Write what happened, up to {{max}} characters.",
+    "photoFailed": "The photo could not be sent. Try again, or send the report without it.",
+    "photoTooLarge": "The photo is too large. Choose a smaller one.",
+    "failed": "Could not send the report. Check your connection and try again.",
+    "tooLate": "A bag can be reported up to {{hours}} hours after pickup.",
+    "alreadyReported": "You already reported this bag.",
+    "sent": "Report sent. The NoWaste team will review it.",
+    "statusOpen": "You reported this bag: the NoWaste team is reviewing it.",
+    "statusDone": "You reported this bag: the NoWaste team has reviewed it."
+  },
+  "moderation": {
+    "accountsOpen": "Accounts",
+    "reportsOpen": "Bad-bag reports",
+    "flagsOpen": "Flagged customers",
+    "noteLabel": "Note to the account (optional)",
+    "notePlaceholder": "Shown to the account owner",
+    "noteTooLong": "The note can have at most {{max}} characters.",
+    "confirm": "Confirm",
+    "back": "Back",
+    "failed": "That did not work. Check your connection and try again.",
+    "notAllowed": "This was already changed. The list is loaded again.",
+    "loadFailed": "Could not load the list. Check your connection and try again.",
+    "roles": {
+      "vendor": "Vendor",
+      "charity": "Charity partner",
+      "composting": "Composting partner",
+      "other": "Other partner",
+      "consumer": "Customer"
+    },
+    "statuses": {
+      "Approved": "Active",
+      "Active": "Active",
+      "Suspended": "Suspended",
+      "Removed": "Removed"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "empty": "No vendors or partners yet.",
+      "suspend": "Suspend",
+      "remove": "Remove",
+      "reinstate": "Reinstate",
+      "confirmSuspend": "Suspend {{name}}? They lose access, their offers are hidden, and open reservations are cancelled with card payments refunded in full. You can reinstate them later.",
+      "confirmRemove": "Remove {{name}}? They lose access for good. This cannot be undone.",
+      "confirmReinstate": "Reinstate {{name}}? They can use NoWaste again; their hidden offers stay hidden.",
+      "done": {
+        "Suspended": "{{name}} is suspended.",
+        "Removed": "{{name}} is removed.",
+        "Approved": "{{name}} is active again.",
+        "Active": "{{name}} is active again."
+      }
+    },
+    "reports": {
+      "title": "Bad-bag reports",
+      "empty": "No reports are waiting.",
+      "about": "{{name}} · {{shop}}",
+      "photoLabel": "The customer's photo",
+      "noAction": "No action",
+      "warn": "Warn the vendor",
+      "suspend": "Suspend vendor",
+      "confirmNoAction": "Close this report without any action?",
+      "confirmWarn": "Send {{shop}} a warning?",
+      "confirmSuspend": "Suspend {{shop}}? They lose access, their offers are hidden, and open reservations are cancelled and refunded.",
+      "done": {
+        "No action": "Report closed.",
+        "Warned": "The vendor was warned.",
+        "Suspended": "The vendor is suspended."
+      }
+    },
+    "flags": {
+      "title": "Flagged customers",
+      "empty": "No customers are flagged.",
+      "summary": "{{count}} missed pickups in {{days}} days",
+      "noAction": "No action",
+      "warn": "Warn the customer",
+      "suspend": "Suspend the customer",
+      "confirmNoAction": "Close this flag without any action?",
+      "confirmWarn": "Send {{contact}} a warning?",
+      "confirmSuspend": "Suspend {{contact}}? They lose access, and their open reservations are cancelled with card payments refunded in full.",
+      "done": {
+        "No action": "Flag closed.",
+        "Warned": "The customer was warned.",
+        "Suspended": "The customer is suspended."
+      }
+    }
+  },
+  "tabs": {
+    "explore": "Explore",
+    "orders": "Orders",
+    "assistant": "Assistant",
+    "profile": "Profile",
+    "home": "Home",
+    "listings": "Listings",
+    "shop": "Shop",
+    "impact": "Impact",
+    "review": "Review",
+    "ramadan": "Ramadan",
+    "manage": "Manage"
   }
 }

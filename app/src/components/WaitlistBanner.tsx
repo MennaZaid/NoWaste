@@ -8,7 +8,7 @@ import { getMyWaitlist, type WaitlistEntry } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { listingText } from '@/listings/listingText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Countdown } from './Countdown';
@@ -66,9 +66,10 @@ const styles = StyleSheet.create({
   banner: {
     gap: spacing.xs,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.primary,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
 });

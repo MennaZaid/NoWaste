@@ -849,15 +849,20 @@ export async function getMyListings(token: string): Promise<Protected<{ kind: 'o
 export async function downloadListingPhoto(
   token: string,
   id: string,
-  source: 'vendor' | 'offer' = 'vendor',
+  source: 'vendor' | 'offer' | 'report' = 'vendor',
 ): Promise<string | null> {
-  // D-65: a consumer reads the photo of an offer through /listings/nearby/:id/photo.
+  // D-65: a consumer reads the photo of an offer through /listings/nearby/:id/photo. D-133: an administrator reads a
+  // bad-bag report's photo through /admin/reports/:id/photo.
   const path =
-    source === 'offer' ? `/listings/nearby/${encodeURIComponent(id)}` : `/listings/${encodeURIComponent(id)}`;
+    source === 'offer'
+      ? `/listings/nearby/${encodeURIComponent(id)}`
+      : source === 'report'
+        ? `/admin/reports/${encodeURIComponent(id)}`
+        : `/listings/${encodeURIComponent(id)}`;
   try {
     const file = await File.downloadFileAsync(
       `${getApiBaseUrl()}${path}/photo`,
-      new File(Paths.cache, `${source === 'offer' ? 'offer' : 'listing'}-photo-${id}.jpg`),
+      new File(Paths.cache, `${source === 'vendor' ? 'listing' : source}-photo-${id}.jpg`),
       { headers: { Authorization: `Bearer ${token}` }, idempotent: true },
     );
     return file.uri;
@@ -1201,6 +1206,8 @@ export interface Reservation {
   createdAt: string;
   /** US-40 (FR-TGI-01, D-129): the consumer's rating of the vendor; a Completed reservation without one can be rated. */
   rating?: { stars: number; review: string | null } | null;
+  /** US-48 (FR-TGI-09, D-133): the consumer's bad-bag report on this reservation, or null. */
+  report?: { kind: BadBagKind; status: ModerationStatus } | null;
   listing: {
     id: string;
     nameAr: string | null;
@@ -1999,7 +2006,19 @@ export async function cancelReservation(
 
 export interface AppNotification {
   id: string;
-  kind: 'reservation_confirmed' | 'reservation_released' | 'waitlist_offer' | 'window_open' | 'rate_vendor';
+  kind:
+    | 'reservation_confirmed'
+    | 'reservation_released'
+    | 'waitlist_offer'
+    | 'window_open'
+    | 'rate_vendor'
+    // D-133 (US-08, US-42, US-48, US-49).
+    | 'reservation_cancelled'
+    | 'account_warned'
+    | 'account_suspended'
+    | 'account_reinstated'
+    | 'account_flagged'
+    | 'bad_bag_report';
   /** Ids, names and times only; the text is written on the phone in its language. */
   data: {
     reservationId?: string;
@@ -2009,6 +2028,15 @@ export interface AppNotification {
     nameAr?: string;
     nameEn?: string;
     offerExpiresAt?: string;
+    // D-133: the administrator's note, what a warning is about, and an administrator's flag or report.
+    note?: string;
+    about?: 'bad_bag' | 'no_shows';
+    status?: string;
+    flagId?: string;
+    userId?: string;
+    contact?: string;
+    noShows?: string;
+    reportId?: string;
   };
   createdAt: string;
   read: boolean;
@@ -2114,4 +2142,206 @@ export async function getMyShopRatings(
   if (result.kind !== 'response') return result;
   const reviews = result.status === 200 ? readReviews(result.data) : null;
   return reviews === null ? { kind: 'unexpected' } : { kind: 'ok', reviews };
+}
+
+// D-133: US-48 report a bad bag (customer); US-08, US-42, US-49 the administrator's accounts, flags and reports.
+
+export type BadBagKind = 'Spoiled' | 'Not as described';
+export type ModerationStatus = 'Open' | 'No action' | 'Warned' | 'Suspended';
+export type ModerationAction = 'no_action' | 'warn' | 'suspend';
+
+/** POST /reports/photo: the customer's photo of a bad bag (the file's own bytes, like listing photos). */
+export async function uploadReportPhoto(
+  token: string,
+  uri: string,
+): Promise<Protected<{ kind: 'ok'; photoKey: string } | { kind: 'tooLarge' } | { kind: 'failed' }>> {
+  let body: ArrayBuffer;
+  try {
+    body = await new File(uri).arrayBuffer();
+  } catch {
+    return { kind: 'failed' };
+  }
+  const result = await protectedCall(
+    '/reports/photo',
+    { method: 'POST', body, headers: { 'Content-Type': 'image/jpeg' } },
+    token,
+  );
+  if (result.kind === 'unreachable') return { kind: 'failed' };
+  if (result.kind !== 'response') return result;
+  if (result.status === 413) return { kind: 'tooLarge' };
+  return result.status === 201 && typeof result.data?.photoKey === 'string'
+    ? { kind: 'ok', photoKey: result.data.photoKey }
+    : { kind: 'failed' };
+}
+
+/**
+ * POST /reservations/:id/report (FR-TGI-09): once per Completed reservation, within the hours the server allows.
+ * notCompleted / alreadyReported: E-TGI-04; tooLate: after `hours` hours.
+ */
+export async function reportBadBag(
+  token: string,
+  reservationId: string,
+  report: { kind: BadBagKind; reason: string; photoKey?: string },
+): Promise<
+  Protected<
+    | { kind: 'ok'; status: ModerationStatus }
+    | { kind: 'invalid'; fields: string[] }
+    | { kind: 'notCompleted' }
+    | { kind: 'alreadyReported' }
+    | { kind: 'tooLate'; hours: number }
+    | { kind: 'notFound' }
+  >
+> {
+  const result = await protectedCall(
+    `/reservations/${encodeURIComponent(reservationId)}/report`,
+    { method: 'POST', body: JSON.stringify(report) },
+    token,
+  );
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 400 && Array.isArray(data?.fields)) {
+    return { kind: 'invalid', fields: data.fields.filter((f): f is string => typeof f === 'string') };
+  }
+  if (result.status === 409 && data?.error === 'E-TGI-04') {
+    return data.reason === 'already_reported' ? { kind: 'alreadyReported' } : { kind: 'notCompleted' };
+  }
+  if (result.status === 409 && data?.error === 'report_too_late') {
+    return { kind: 'tooLate', hours: typeof data.hours === 'number' ? data.hours : 0 };
+  }
+  if (result.status === 404) return { kind: 'notFound' };
+  return result.status === 201 && data !== null
+    ? { kind: 'ok', status: (data.status as ModerationStatus | undefined) ?? 'Open' }
+    : { kind: 'unexpected' };
+}
+
+export interface ModeratedAccount {
+  id: string;
+  role: 'consumer' | 'vendor' | 'charity' | 'composting' | 'other';
+  status: 'Active' | 'Approved' | 'Suspended' | 'Removed';
+  /** The shop or organisation name; null for a customer. */
+  name: string | null;
+  contact: string;
+}
+
+/** GET /admin/accounts (FR-ACC-08): approved and suspended vendors and partners, and suspended customers. */
+export async function getModeratedAccounts(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; accounts: ModeratedAccount[] }>> {
+  const result = await protectedCall('/admin/accounts', {}, token);
+  if (result.kind !== 'response') return result;
+  const accounts = result.data?.accounts;
+  return result.status === 200 && Array.isArray(accounts)
+    ? { kind: 'ok', accounts: accounts as ModeratedAccount[] }
+    : { kind: 'unexpected' };
+}
+
+/** What a moderation call answers: the new state, a refused one (409), or a note that is too long (400). */
+type ModerationAnswer<T> = Protected<
+  | { kind: 'ok'; value: T }
+  | { kind: 'notAllowed'; status: string }
+  | { kind: 'invalid' }
+  | { kind: 'notFound' }
+>;
+
+async function moderate<T>(
+  token: string,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<ModerationAnswer<T>> {
+  const result = await protectedCall(path, { method: 'POST', body: JSON.stringify(body) }, token);
+  if (result.kind !== 'response') return result;
+  const data = result.data;
+  if (result.status === 409) {
+    return { kind: 'notAllowed', status: typeof data?.status === 'string' ? data.status : '' };
+  }
+  if (result.status === 400) return { kind: 'invalid' };
+  if (result.status === 404) return { kind: 'notFound' };
+  return result.status === 200 && data !== null
+    ? { kind: 'ok', value: data as unknown as T }
+    : { kind: 'unexpected' };
+}
+
+/** POST /admin/accounts/:userId/suspend | remove | reinstate (FR-ACC-08, D-133). */
+export function moderateAccount(
+  token: string,
+  userId: string,
+  action: 'suspend' | 'remove' | 'reinstate',
+  note?: string,
+): Promise<ModerationAnswer<ModeratedAccount>> {
+  return moderate(
+    token,
+    `/admin/accounts/${encodeURIComponent(userId)}/${action}`,
+    note === undefined ? {} : { note },
+  );
+}
+
+export interface BadBagReport {
+  id: string;
+  kind: BadBagKind;
+  reason: string;
+  status: ModerationStatus;
+  hasPhoto: boolean;
+  createdAt: string;
+  vendor: { id: string; shopName: string };
+  listing: { id: string; nameAr: string | null; nameEn: string | null };
+}
+
+/** GET /admin/reports (FR-TGI-10): the Open bad-bag reports, oldest first. */
+export async function getBadBagReports(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; reports: BadBagReport[] }>> {
+  const result = await protectedCall('/admin/reports', {}, token);
+  if (result.kind !== 'response') return result;
+  const reports = result.data?.reports;
+  return result.status === 200 && Array.isArray(reports)
+    ? { kind: 'ok', reports: reports as BadBagReport[] }
+    : { kind: 'unexpected' };
+}
+
+/** POST /admin/reports/:id/decide (FR-TGI-10): no action, warn the vendor, or suspend the vendor. */
+export function decideBadBagReport(
+  token: string,
+  reportId: string,
+  action: ModerationAction,
+  note?: string,
+): Promise<ModerationAnswer<BadBagReport>> {
+  return moderate(token, `/admin/reports/${encodeURIComponent(reportId)}/decide`, {
+    action,
+    ...(note === undefined ? {} : { note }),
+  });
+}
+
+export interface AccountFlag {
+  id: string;
+  userId: string;
+  contact: string;
+  noShows: number;
+  withinDays: number;
+  status: ModerationStatus;
+  createdAt: string;
+}
+
+/** GET /admin/flags (FR-TGI-04): customers flagged for their no-shows, oldest first. */
+export async function getAccountFlags(
+  token: string,
+): Promise<Protected<{ kind: 'ok'; flags: AccountFlag[] }>> {
+  const result = await protectedCall('/admin/flags', {}, token);
+  if (result.kind !== 'response') return result;
+  const flags = result.data?.flags;
+  return result.status === 200 && Array.isArray(flags)
+    ? { kind: 'ok', flags: flags as AccountFlag[] }
+    : { kind: 'unexpected' };
+}
+
+/** POST /admin/flags/:id/decide (FR-TGI-04): no action, warn the customer, or suspend the customer. */
+export function decideAccountFlag(
+  token: string,
+  flagId: string,
+  action: ModerationAction,
+  note?: string,
+): Promise<ModerationAnswer<{ id: string; userId: string; status: ModerationStatus }>> {
+  return moderate(token, `/admin/flags/${encodeURIComponent(flagId)}/decide`, {
+    action,
+    ...(note === undefined ? {} : { note }),
+  });
 }

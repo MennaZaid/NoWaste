@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { Notice } from './Notice';
 import { colors, radius, spacing } from '@/theme';
 
@@ -41,34 +42,40 @@ export function PhotoPicker({ uri, onPick, error }: PhotoPickerProps) {
   return (
     <View style={styles.container}>
       <AppText variant="label">{t('listing.photoLabel')}</AppText>
-      {uri !== null ? (
-        <Image
-          testID="listing-photo-preview"
-          source={{ uri }}
-          style={styles.preview}
-          accessible
-          accessibilityLabel={t('listing.photoChosen')}
-        />
-      ) : (
-        <AppText variant="caption" color={error !== undefined ? 'error' : 'textMuted'}>
-          {error ?? t('listing.photoHint')}
-        </AppText>
-      )}
-      {cameraDenied ? <Notice tone="info" message={t('listing.cameraDenied')} /> : null}
-      <View style={styles.buttons}>
-        <Button
-          testID="photo-camera"
-          variant="secondary"
-          label={t('listing.takePhoto')}
-          onPress={() => void pick('camera')}
-        />
-        <Button
-          testID="photo-gallery"
-          variant="secondary"
-          label={t('listing.choosePhoto')}
-          onPress={() => void pick('gallery')}
-        />
+      {/* D-134: the mockups' dashed photo box with a camera mark and the two choices side by side. */}
+      <View style={styles.box}>
+        {uri !== null ? (
+          <Image
+            testID="listing-photo-preview"
+            source={{ uri }}
+            style={styles.preview}
+            accessible
+            accessibilityLabel={t('listing.photoChosen')}
+          />
+        ) : (
+          <>
+            <Icon name="camera" size={30} />
+            <AppText variant="caption" center color={error !== undefined ? 'error' : 'textMuted'}>
+              {error ?? t('listing.photoHint')}
+            </AppText>
+          </>
+        )}
+        <View style={styles.buttons}>
+          <Button
+            testID="photo-camera"
+            variant="secondary"
+            label={t('listing.takePhoto')}
+            onPress={() => void pick('camera')}
+          />
+          <Button
+            testID="photo-gallery"
+            variant="secondary"
+            label={t('listing.choosePhoto')}
+            onPress={() => void pick('gallery')}
+          />
+        </View>
       </View>
+      {cameraDenied ? <Notice tone="info" message={t('listing.cameraDenied')} /> : null}
     </View>
   );
 }
@@ -83,7 +90,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.accent,
   },
+  box: {
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.primary,
+  },
   buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: spacing.sm,
   },
 });

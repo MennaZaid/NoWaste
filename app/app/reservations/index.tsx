@@ -2,7 +2,7 @@
 // its countdown (D-96); ?scope=past lists the ended ones, the newest first. A card opens the reservation.
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { RATING_STARS } from '@nowaste/shared';
 import { getMyReservations, type Reservation } from '@/api/client';
@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Countdown, useNow } from '@/components/Countdown';
 import { Notice } from '@/components/Notice';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { Screen } from '@/components/Screen';
 import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
@@ -59,6 +60,19 @@ export default function MyReservationsScreen() {
     <Screen scroll>
       <Stack.Screen options={{ title: t(scope === 'active' ? 'profile.active' : 'profile.past') }} />
       <View testID={`reservations-${scope}`} style={[styles.content, { direction }]}>
+        {/* D-134: the Orders tab switches between the active and the past reservations, like the mockup. */}
+        <SegmentedControl<'active' | 'past'>
+          options={[
+            { value: 'active', label: t('profile.active') },
+            { value: 'past', label: t('profile.past') },
+          ]}
+          value={scope}
+          onChange={(next) => {
+            setReservations(null);
+            router.replace(`/reservations?scope=${next}` as Href);
+          }}
+          accessibilityLabel={t('tabs.orders')}
+        />
         {failed ? <Notice tone="error" message={t('reservation.failed')} /> : null}
         {reservations === null ? (
           failed ? null : (

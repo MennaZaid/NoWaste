@@ -138,7 +138,7 @@ describe('FR-TGI-07 the impact screen', () => {
     signIn('consumer');
     await renderApp('/home');
 
-    await fireEvent.press(await screen.findByTestId('header-profile'));
+    await fireEvent.press(await screen.findByTestId('tab-profile'));
     await fireEvent.press(await screen.findByTestId('profile-menu-impact'));
 
     expect(await screen.findByTestId('impact-mine')).toBeOnTheScreen();

@@ -5,12 +5,11 @@
 // E-ACC-05: a Pending or Rejected vendor or partner sees the application status and no food functions.
 // E-ACC-06: a Suspended account sees that it is suspended. The administrator home lists Pending applications (US-07).
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { Edge } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { roleGroupOf, useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { ApplicationsList } from '@/components/ApplicationsList';
 import { ConsumerHome } from '@/components/ConsumerHome';
 import { Notice } from '@/components/Notice';
@@ -18,6 +17,7 @@ import { PartnerHome } from '@/components/PartnerHome';
 import { RejectedApplication } from '@/components/RejectedApplication';
 import { HomeHeader } from '@/components/HomeHeader';
 import { ImpactButton } from '@/components/ImpactButton';
+import { MenuGroup, MenuRow } from '@/components/MenuRow';
 import { Screen } from '@/components/Screen';
 import { VendorHome } from '@/components/VendorHome';
 import { useLanguage } from '@/i18n/LanguageProvider';
@@ -83,7 +83,7 @@ export default function HomeScreen() {
 
   if (group === 'admin') {
     return (
-      <Screen scroll edges={EDGES} header={<HomeHeader />}>
+      <Screen scroll edges={EDGES} header={<HomeHeader bell />}>
         <View testID="home-admin" style={box}>
           <AppText variant="heading" accessibilityRole="header">
             {t('admin.pendingTitle')}
@@ -92,15 +92,42 @@ export default function HomeScreen() {
             <Notice tone="info" message={t(`admin.${decided}`)} />
           ) : null}
           <ApplicationsList />
-          {/* US-45 (D-107): the administrator sets the Ramadan iftar and suhoor times. */}
-          <Button
-            testID="admin-ramadan"
-            variant="secondary"
-            label={t('ramadan.adminOpen')}
-            onPress={() => {
-              router.push('/admin/ramadan');
-            }}
-          />
+          {/* US-08, US-49, US-42 (D-133): accounts, bad-bag reports and flagged customers; D-134: as menu rows. */}
+          <MenuGroup>
+            <MenuRow
+              testID="admin-accounts"
+              icon="users"
+              label={t('moderation.accountsOpen')}
+              onPress={() => {
+                router.push('/admin/accounts' as Href);
+              }}
+            />
+            <MenuRow
+              testID="admin-reports"
+              icon="alert"
+              label={t('moderation.reportsOpen')}
+              onPress={() => {
+                router.push('/admin/reports' as Href);
+              }}
+            />
+            <MenuRow
+              testID="admin-flags"
+              icon="flag"
+              label={t('moderation.flagsOpen')}
+              onPress={() => {
+                router.push('/admin/flags' as Href);
+              }}
+            />
+            {/* US-45 (D-107): the administrator sets the Ramadan iftar and suhoor times. */}
+            <MenuRow
+              testID="admin-ramadan"
+              icon="moon"
+              label={t('ramadan.adminOpen')}
+              onPress={() => {
+                router.push('/admin/ramadan');
+              }}
+            />
+          </MenuGroup>
           {/* US-44 (FR-TGI-07): the platform-wide impact numbers. */}
           <ImpactButton />
         </View>
@@ -120,7 +147,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <Screen scroll edges={EDGES} header={<HomeHeader />}>
+    <Screen scroll edges={EDGES} header={<HomeHeader bell />}>
       <View testID={`home-${group}`} style={box}>
         {group === 'vendor' ? (
           <VendorHome />

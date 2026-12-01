@@ -20,10 +20,7 @@ export function FilterSheet({ visible, title, closeLabel, onClose, children, tes
   const { direction } = useLanguage();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}

@@ -43,6 +43,7 @@ import { WaitlistBanner } from './WaitlistBanner';
 import { OffersMap, type Coordinates, type MapPlace } from './MapView';
 import { Notice } from './Notice';
 import { OfferRow } from './OfferRow';
+import { FOOD_ICONS } from './Icon';
 import { OptionList } from './OptionList';
 import { TextField } from './TextField';
 
@@ -457,7 +458,10 @@ export function ConsumerHome() {
           <Chip
             testID="offers-chip-rating"
             text={filters.minRating === null ? t('offers.filters.ratingChip') : ratingValue}
-            accessibilityLabel={t('offers.pair', { first: t('offers.filters.ratingLabel'), second: ratingValue })}
+            accessibilityLabel={t('offers.pair', {
+              first: t('offers.filters.ratingLabel'),
+              second: ratingValue,
+            })}
             active={filters.minRating !== null}
             onPress={() => {
               openSheet('rating');
@@ -594,7 +598,11 @@ export function ConsumerHome() {
         <OptionList<FoodCategory>
           testID="offers-food"
           label={t('offers.filters.foodLabel')}
-          options={FOOD_CATEGORIES.map((value) => ({ value, label: t(`foodCategories.${value}`) }))}
+          options={FOOD_CATEGORIES.map((value) => ({
+            value,
+            label: t(`foodCategories.${value}`),
+            icon: FOOD_ICONS[value],
+          }))}
           selected={foodDraft === null ? [] : [foodDraft]}
           onToggle={(value) => {
             setFoodDraft(value);

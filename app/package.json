@@ -23,6 +23,9 @@
     "testTimeout": 20000
   },
   "dependencies": {
+    "@expo-google-fonts/baloo-bhaijaan-2": "^0.4.2",
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo/vector-icons": "^15.1.1",
     "@nowaste/shared": "^0.1.0",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",

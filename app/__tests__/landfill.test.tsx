@@ -19,6 +19,8 @@ import ar from '../src/i18n/ar.json';
 import { renderApp } from './helpers/renderApp';
 
 jest.mock('@/api/client', () => ({
+  // D-133: every role's home has the notifications bell.
+  getNotifications: jest.fn().mockResolvedValue({ kind: 'ok', notifications: [], unreadCount: 0 }),
   getAutoCharity: jest.fn().mockResolvedValue({ kind: 'ok', optIn: false }),
   setAutoCharity: jest.fn().mockResolvedValue({ kind: 'ok', optIn: true }),
   getListingAutoOffer: jest.fn().mockResolvedValue({ kind: 'ok', offer: null }),

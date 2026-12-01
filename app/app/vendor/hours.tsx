@@ -18,7 +18,7 @@ import { Screen } from '@/components/Screen';
 import { TimeField } from '@/components/TimeField';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { hoursErrorKey } from '@/listings/clockTime';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 
 type Field = 'opensAt' | 'closesAt';
 type Problem = 'unreachable' | 'unexpected';
@@ -238,9 +238,10 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
 });

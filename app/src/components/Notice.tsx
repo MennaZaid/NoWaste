@@ -33,18 +33,19 @@ export function Notice({ tone, title, message, children, testID }: NoticeProps) 
 }
 
 const styles = StyleSheet.create({
+  // D-134: the mockups' soft rounded notes (light green for information, light red for problems).
   box: {
     gap: spacing.sm,
     padding: spacing.lg,
-    borderRadius: radius.md,
-    borderStartWidth: 4,
+    borderRadius: radius.lg,
+    borderWidth: 1,
   },
   error: {
     backgroundColor: colors.errorBackground,
-    borderStartColor: colors.error,
+    borderColor: '#F3C9C4',
   },
   info: {
     backgroundColor: colors.accent,
-    borderStartColor: colors.primary,
+    borderColor: '#CFE2C4',
   },
 });

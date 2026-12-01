@@ -14,7 +14,7 @@ import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 
 export default function PartnerPickupScreen() {
   const { t } = useTranslation();
@@ -110,9 +110,10 @@ const styles = StyleSheet.create({
   codeBox: {
     gap: spacing.xs,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
 });

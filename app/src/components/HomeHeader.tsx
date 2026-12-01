@@ -10,10 +10,12 @@ import { LanguageSwitch } from './LanguageSwitch';
 import { Logo } from './Logo';
 import { LogoutButton } from './LogoutButton';
 import { NotificationBell } from './NotificationBell';
-import { ProfileMenu } from './ProfileMenu';
 
-/** `profile`: the customer's profile icon and menu (D-94), beside Log out, so the switch stays at the end (D-42). */
-export function HomeHeader({ profile = false }: { profile?: boolean }) {
+/**
+ * `profile`: the customer's profile icon and menu (D-94), beside Log out, so the switch stays at the end (D-42).
+ * `bell`: the notifications (US-34, D-121); D-133: every role gets them (warnings, suspension, reports, flags).
+ */
+export function HomeHeader({ profile = false, bell = profile }: { profile?: boolean; bell?: boolean }) {
   const { direction } = useLanguage();
 
   return (
@@ -21,9 +23,9 @@ export function HomeHeader({ profile = false }: { profile?: boolean }) {
       <View testID="home-header-start" style={styles.start}>
         <Logo width={44} />
         <LogoutButton />
-        {profile ? <ProfileMenu /> : null}
-        {/* US-34 (D-121): the customer's notifications. */}
-        {profile ? <NotificationBell /> : null}
+        {/* D-134: the customer's profile menu moved to the Profile tab. */}
+        {/* US-34 (D-121): the notifications; D-133: for every role. */}
+        {bell ? <NotificationBell /> : null}
       </View>
       <LanguageSwitch compact />
     </View>

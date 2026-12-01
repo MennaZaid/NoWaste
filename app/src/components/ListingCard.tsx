@@ -19,7 +19,7 @@ import {
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
 import { categoryText } from '@/listings/perishabilityText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { ListingPhoto } from './ListingPhoto';
 
@@ -114,16 +114,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
+  // D-134: the mockups' soft orange photo tile.
   thumbnail: {
-    width: 88,
-    height: 88,
+    width: 72,
+    height: 72,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.ctaSoft,
   },
   text: {
     flex: 1,

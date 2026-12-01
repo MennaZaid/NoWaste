@@ -22,6 +22,7 @@ import {
 import { withTransaction } from '../../data/db.js';
 import { chargeCard, paymentTimeoutMs, refundCard } from '../payment/paymentService.js';
 import { runWaitlist } from '../waitlist/waitlistService.js';
+import { flagUnreliableConsumers } from '../rating-noshow/flagService.js';
 import {
   notifyReservationConfirmed,
   notifyReservationsReleased,
@@ -82,6 +83,8 @@ export interface ReservationView {
   createdAt: string;
   /** US-40 (FR-TGI-01, D-129): the consumer's rating of the vendor; a Completed reservation without one can be rated. */
   rating: { stars: number; review: string | null } | null;
+  /** US-48 (FR-TGI-09, D-133): the consumer's bad-bag report on this reservation, or null. */
+  report: { kind: string; status: string } | null;
   listing: {
     id: string;
     nameAr: string | null;
@@ -111,6 +114,7 @@ function toView(r: ReservationRecord): ReservationView {
     pickupCode: !notCollected && slotStarted(r.slotStart, now) ? r.pickupCode : null,
     createdAt: r.createdAt.toISOString(),
     rating: r.rating,
+    report: r.report,
     listing: {
       id: r.listingId,
       ...r.listing,
@@ -132,6 +136,9 @@ export async function releaseExpiredHolds(): Promise<number> {
   await notifyReservationsReleased(released);
   // US-29 (FR-RES-05, FR-RES-06): freed bags go to the people waiting; offers not accepted in time pass on.
   await runWaitlist(now);
+  // US-42 (FR-TGI-04, D-133): a customer who reached BR-08 is flagged for the administrator (also run by the worker
+  // every minute, so no-shows from any source are seen).
+  await flagUnreliableConsumers(now);
   return released.length;
 }
 
@@ -428,5 +435,7 @@ export async function cancel(
   });
   if (!done) throw new SrsError(409, { error: 'not_cancellable', status: facts.status });
   await runWaitlist(now);
+  // US-42 (D-133): a late cancel is a no-show; it may flag the customer.
+  if (noShow) await flagUnreliableConsumers(now);
   return { reservation: await viewOf(id, consumerId), refund: { refunded: refundable, amount }, noShow };
 }

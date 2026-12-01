@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'rea
 import { useTranslation } from 'react-i18next';
 import { AppText } from './AppText';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { colors, minTouchSize, radius, spacing, typography } from '@/theme';
+import { colors, fontFor, fonts, minTouchSize, radius, spacing, typography } from '@/theme';
 
 interface TextFieldProps extends Omit<TextInputProps, 'style' | 'secureTextEntry'> {
   label: string;
@@ -19,14 +19,16 @@ interface TextFieldProps extends Omit<TextInputProps, 'style' | 'secureTextEntry
 
 export function TextField({ label, error, hint, password = false, below, ...inputProps }: TextFieldProps) {
   const { t } = useTranslation();
-  const { direction } = useLanguage();
+  const { direction, language } = useLanguage();
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   const invalid = error !== undefined;
 
   return (
     <View style={styles.container}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="label" style={styles.label}>
+        {label}
+      </AppText>
       <View style={[styles.inputRow, focused && styles.inputRowFocused, invalid && styles.inputRowInvalid]}>
         <TextInput
           {...inputProps}
@@ -46,7 +48,11 @@ export function TextField({ label, error, hint, password = false, below, ...inpu
           }}
           style={[
             styles.input,
-            { writingDirection: direction, textAlign: direction === 'rtl' ? 'right' : 'left' },
+            {
+              writingDirection: direction,
+              textAlign: direction === 'rtl' ? 'right' : 'left',
+              fontFamily: fontFor('body', 400, language),
+            },
           ]}
         />
         {password ? (
@@ -91,10 +97,15 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
+  // D-134: the mockups' field label in the display font.
+  label: {
+    fontFamily: fonts.display[700],
+    fontSize: 16,
+  },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: minTouchSize + 4,
+    minHeight: minTouchSize + 6,
     borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.border,

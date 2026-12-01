@@ -151,3 +151,12 @@ jest.mock('@/components/TimeField', () => {
       }),
   };
 });
+
+// D-134: the app waits for its fonts (app/_layout.tsx); in Jest they count as loaded at once.
+jest.mock('expo-font', () => ({
+  ...jest.requireActual<typeof import('expo-font')>('expo-font'),
+  useFonts: () => [true, null],
+  // The icon fonts of @expo/vector-icons load themselves through these; font files are not assets in Jest.
+  loadAsync: () => Promise.resolve(),
+  isLoaded: () => true,
+}));

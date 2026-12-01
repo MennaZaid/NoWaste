@@ -374,3 +374,44 @@ export async function insertOfferedWaitlistEntry(
     [listingId, consumerId, expiresAt],
   );
 }
+
+/** US-08 (D-133): the partner pickups of a listing, oldest first. */
+export async function readPartnerOffers(listingId: string) {
+  const result = await getPool().query<{ partnerId: string; status: string }>(
+    `SELECT partner_id AS "partnerId", status FROM partner_offers WHERE listing_id = $1 ORDER BY pickup_time`,
+    [listingId],
+  );
+  return result.rows;
+}
+
+/** US-08, US-42, US-48 (D-133): a user's notifications, newest first. */
+export async function readNotifications(userId: string) {
+  const result = await getPool().query<{ kind: string; data: Record<string, string> }>(
+    `SELECT kind, data FROM notifications WHERE user_id = $1 ORDER BY created_at DESC, id`,
+    [userId],
+  );
+  return result.rows;
+}
+
+/** US-42 (D-133): a missed pickup of `consumerId` on `listingId` at `at` (a No-show reservation and its no_shows row). */
+export async function insertNoShow(listingId: string, consumerId: string, at: Date): Promise<void> {
+  const reservation = await getPool().query<{ id: string }>(
+    `INSERT INTO reservations (listing_id, consumer_id, method, status, created_at, slot_start)
+     VALUES ($1, $2, 'no-card', 'No-show', $3, $3) RETURNING id`,
+    [listingId, consumerId, at],
+  );
+  await getPool().query(
+    `INSERT INTO no_shows (reservation_id, consumer_id, source, method, created_at)
+     VALUES ($1, $2, 'hold expired', 'no-card', $3)`,
+    [reservation.rows[0]?.id, consumerId, at],
+  );
+}
+
+/** US-48 (D-133): when the bag of a Completed reservation was handed over (its pickup code used). */
+export async function setHandedOverAt(reservationId: string, at: Date): Promise<void> {
+  await getPool().query(
+    `INSERT INTO pickup_codes (reservation_id, code, status, used_at) VALUES ($1, lpad((floor(random() * 1000000))::int::text, 6, '0'), 'Used', $2)
+     ON CONFLICT (reservation_id) DO UPDATE SET status = 'Used', used_at = $2`,
+    [reservationId, at],
+  );
+}

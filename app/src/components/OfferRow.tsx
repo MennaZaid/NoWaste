@@ -7,7 +7,7 @@ import type { RamadanMeal } from '@nowaste/shared';
 import type { Offer } from '@/api/client';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { listingText } from '@/listings/listingText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { ListingPhoto } from './ListingPhoto';
 import { VendorRatingLine } from './RatingStars';
@@ -62,7 +62,7 @@ export function OfferRow({
       />
       <View style={styles.rowText}>
         <AppText variant="label">{name}</AppText>
-        <AppText color="primary" variant="label">
+        <AppText color="primary" variant="heading" style={styles.price}>
           {price}
         </AppText>
         {/* US-40 (FR-TGI-02, D-129): the shop's rating, the same on all its offers. */}
@@ -89,11 +89,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
   // US-45: a highlighted offer has a thicker green border (the label says why; colour is not the only cue).
   rowRamadan: {
@@ -104,11 +105,15 @@ const styles = StyleSheet.create({
   rowPressed: {
     backgroundColor: colors.accent,
   },
+  // D-134: the mockups' soft orange photo tile.
   thumbnail: {
-    width: 72,
-    height: 72,
+    width: 84,
+    height: 84,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.ctaSoft,
+  },
+  price: {
+    fontSize: 19,
   },
   rowText: {
     flex: 1,

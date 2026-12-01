@@ -175,7 +175,7 @@ afterEach(() => {
 /** Home → profile menu → Past reservations (the way a customer gets there). */
 async function openPastReservations() {
   await renderApp('/home');
-  await fireEvent.press(await screen.findByTestId('header-profile'));
+  await fireEvent.press(await screen.findByTestId('tab-profile'));
   await fireEvent.press(await screen.findByTestId('profile-menu-past'));
 }
 

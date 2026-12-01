@@ -12,7 +12,7 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 
 function Stat({ testID, label, value }: { testID: string; label: string; value: string }) {
   return (
@@ -113,8 +113,9 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
   stat: {
     gap: 2,

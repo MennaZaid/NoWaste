@@ -26,6 +26,7 @@ import { Button } from '@/components/Button';
 import { CounterField } from '@/components/CounterField';
 import { DateTimeField } from '@/components/DateTimeField';
 import { Notice } from '@/components/Notice';
+import { FOOD_ICONS } from '@/components/Icon';
 import { OptionList } from '@/components/OptionList';
 import { PhotoPicker } from '@/components/PhotoPicker';
 import { Screen } from '@/components/Screen';
@@ -401,6 +402,7 @@ export default function QuickPostScreen() {
           options={[...FOOD_CATEGORIES, UNKNOWN].map((value) => ({
             value,
             label: value === UNKNOWN ? t('listing.unknown') : t(`foodCategories.${value}`),
+            icon: FOOD_ICONS[value] ?? 'alert',
           }))}
           selected={[foodCategory]}
           onToggle={(value) => {

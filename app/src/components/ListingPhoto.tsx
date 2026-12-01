@@ -12,8 +12,8 @@ interface ListingPhotoProps {
   listingId: string;
   style: StyleProp<ImageStyle>;
   testID: string;
-  /** "offer": a consumer viewing an offer (D-65); otherwise the vendor's own listing. */
-  source?: 'vendor' | 'offer';
+  /** "offer": a consumer viewing an offer (D-65); "report": a bad-bag report's photo for the administrator (D-133). */
+  source?: 'vendor' | 'offer' | 'report';
 }
 
 export function ListingPhoto({ token, listingId, style, testID, source = 'vendor' }: ListingPhotoProps) {
@@ -23,9 +23,9 @@ export function ListingPhoto({ token, listingId, style, testID, source = 'vendor
   useEffect(() => {
     let active = true;
     void (
-      source === 'offer'
-        ? downloadListingPhoto(token, listingId, 'offer')
-        : downloadListingPhoto(token, listingId)
+      source === 'vendor'
+        ? downloadListingPhoto(token, listingId)
+        : downloadListingPhoto(token, listingId, source)
     ).then((local) => {
       if (active) setUri(local);
     });

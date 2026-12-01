@@ -9,6 +9,7 @@ import { login } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -52,9 +53,14 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen scroll>
+    <Screen scroll hero={<Logo width={150} />}>
       <View testID="login-screen" style={[styles.form, { direction }]}>
-        <AppText color="textMuted">{t('login.intro')}</AppText>
+        <AppText variant="title" center>
+          {t('login.title')}
+        </AppText>
+        <AppText color="textMuted" center>
+          {t('login.intro')}
+        </AppText>
 
         {problem !== null ? (
           <Notice

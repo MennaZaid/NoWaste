@@ -18,7 +18,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { bagCountsText } from '@/listings/bagCounts';
 import { formatTime } from '@/listings/formatDateTime';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { useNow } from './Countdown';
@@ -306,10 +306,11 @@ const styles = StyleSheet.create({
   row: {
     gap: 2,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
   confirm: {
     gap: spacing.sm,

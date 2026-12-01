@@ -11,13 +11,19 @@ import { useAuth } from '@/auth/AuthProvider';
 import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
-import { colors, minTouchSize, radius, spacing } from '@/theme';
+import { colors, minTouchSize, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
 import { VendorRatingLine } from './RatingStars';
 
 const FIRST_REVIEWS = 3;
 
-export function ShopReviews({ reviews, testID = 'shop-reviews' }: { reviews: VendorReviews; testID?: string }) {
+export function ShopReviews({
+  reviews,
+  testID = 'shop-reviews',
+}: {
+  reviews: VendorReviews;
+  testID?: string;
+}) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const [all, setAll] = useState(false);
@@ -119,10 +125,11 @@ const styles = StyleSheet.create({
   review: {
     gap: 2,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
   toggle: {
     minHeight: minTouchSize,

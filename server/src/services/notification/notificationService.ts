@@ -59,6 +59,29 @@ export function notifyRateVendor(reservationId: string): Promise<void> {
   return aboutReservation(reservationId, 'rate_vendor');
 }
 
+/** D-133: the reservation was cancelled because the shop (or the customer's account) was suspended or removed. */
+export function notifyReservationCancelled(reservationId: string): Promise<void> {
+  return aboutReservation(reservationId, 'reservation_cancelled');
+}
+
+/** D-133: a notification about the user's own account (warned, suspended, reinstated), with ids and the note only. */
+export function notifyAccount(
+  userId: string,
+  kind: 'account_warned' | 'account_suspended' | 'account_reinstated',
+  data: Record<string, string>,
+): Promise<void> {
+  return send(userId, kind, data);
+}
+
+/** D-133 (FR-TGI-04, FR-TGI-09): tells every active administrator about a flag or a report. */
+export async function notifyAdmins(
+  adminIds: readonly string[],
+  kind: 'account_flagged' | 'bad_bag_report',
+  data: Record<string, string>,
+): Promise<void> {
+  for (const id of adminIds) await send(id, kind, data);
+}
+
 /** FR-RES-11: the hold ran out and the bag was released (FR-RES-05). */
 export async function notifyReservationsReleased(reservationIds: readonly string[]): Promise<void> {
   for (const id of reservationIds) await aboutReservation(id, 'reservation_released');

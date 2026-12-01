@@ -22,6 +22,7 @@ import { Button } from '@/components/Button';
 import { Countdown, useNow } from '@/components/Countdown';
 import { CancelReservation } from '@/components/CancelReservation';
 import { RateVendor } from '@/components/RateVendor';
+import { ReportBag } from '@/components/ReportBag';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { localDigits } from '@/i18n/digits';
@@ -245,6 +246,8 @@ export default function ReservationScreen() {
             <CancelReservation reservation={reservation} onCancelled={setReservation} />
             {/* US-40 (FR-TGI-01, D-129): a collected bag: rate the shop, once. */}
             <RateVendor reservation={reservation} onRated={setReservation} />
+            {/* US-48 (FR-TGI-09, D-133): a collected bag that was bad can be reported, once. */}
+            <ReportBag reservation={reservation} onReported={setReservation} />
           </>
         )}
       </View>

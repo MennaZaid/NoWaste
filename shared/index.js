@@ -311,6 +311,37 @@ const REJECTION_REASONS = Object.freeze([
 const REJECTION_NOTE_MAX = TEXT_LIMITS.description;
 
 /** D-105: checks a rejection {reason, note}; the note is trimmed, and null when missing or blank. */
+// US-48 (FR-TGI-09, D-133): a bad-bag report: its type, a required short reason (the D-29 description length) and an
+// optional photo (the key the photo upload gave). US-08/42/49 (D-133): the administrator's optional note.
+const BAD_BAG_KINDS = Object.freeze(['Spoiled', 'Not as described']);
+const MODERATION_NOTE_MAX = TEXT_LIMITS.description;
+const MODERATION_ACTIONS = Object.freeze(['no_action', 'warn', 'suspend']);
+
+/** FR-TGI-09: `{ ok, value: { kind, reason, photoKey } }` (reason trimmed, photoKey null when none) or `{ ok, fields }`. */
+function validateBadBagReport(input) {
+  const body = asObject(input);
+  const fields = [];
+  if (!BAD_BAG_KINDS.includes(body.kind)) fields.push('kind');
+  if (!isFilledText(body.reason, TEXT_LIMITS.description)) fields.push('reason');
+  if (!isBlank(body.photoKey) && !isFilledText(body.photoKey, 200)) fields.push('photoKey');
+  if (fields.length > 0) return { ok: false, fields };
+  return {
+    ok: true,
+    value: {
+      kind: body.kind,
+      reason: body.reason.trim(),
+      photoKey: isBlank(body.photoKey) ? null : body.photoKey.trim(),
+    },
+  };
+}
+
+/** D-133: an optional note of at most MODERATION_NOTE_MAX characters; blank means none. */
+function validateModerationNote(note) {
+  if (isBlank(note)) return { ok: true, value: null };
+  if (typeof note !== 'string' || [...note.trim()].length > MODERATION_NOTE_MAX) return { ok: false };
+  return { ok: true, value: note.trim() };
+}
+
 function validateRejection(input) {
   const body = asObject(input);
   if (!REJECTION_REASONS.includes(body.reason)) return { ok: false, fields: ['reason'] };
@@ -746,6 +777,11 @@ module.exports = {
   REJECTION_REASONS,
   REJECTION_NOTE_MAX,
   validateRejection,
+  BAD_BAG_KINDS,
+  MODERATION_NOTE_MAX,
+  MODERATION_ACTIONS,
+  validateBadBagReport,
+  validateModerationNote,
   validateAssistantText,
   messageLanguage,
   mostlyLanguage,

@@ -7,9 +7,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { listApplications, type Application } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
-import { colors, minTouchSize, radius, spacing } from '@/theme';
+import { cardShadow, colors, minTouchSize, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { Notice } from './Notice';
 
 /** The name an administrator knows the applicant by: the shop or the organisation. */
@@ -97,17 +98,24 @@ export function ApplicationsList() {
             }}
             style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
           >
-            <AppText variant="label">{name}</AppText>
-            <AppText variant="caption" color="textMuted">
-              {type}
-            </AppText>
-            <AppText variant="caption">{address}</AppText>
-            {/* D-105: sent again after a rejection. */}
-            {application.lastRejection !== null ? (
-              <AppText variant="caption" color="primary">
-                {t('rejection.reapplied')}
+            {/* D-134: the mockups' application card: a soft icon tile, the details and a chevron. */}
+            <View style={styles.tile}>
+              <Icon name={application.vendorProfile !== null ? 'store' : 'heartHand'} size={22} color="cta" />
+            </View>
+            <View style={styles.texts}>
+              <AppText variant="label">{name}</AppText>
+              <AppText variant="caption" color="textMuted">
+                {type}
               </AppText>
-            ) : null}
+              <AppText variant="caption">{address}</AppText>
+              {/* D-105: sent again after a rejection. */}
+              {application.lastRejection !== null ? (
+                <AppText variant="caption" color="primary">
+                  {t('rejection.reapplied')}
+                </AppText>
+              ) : null}
+            </View>
+            <Icon name="chevron" size={20} color="textMuted" />
           </Pressable>
         );
       })}
@@ -120,13 +128,28 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   item: {
+    flexDirection: 'row',
+    alignItems: 'center',
     minHeight: minTouchSize,
     padding: spacing.lg,
-    gap: spacing.xs,
-    borderRadius: radius.md,
+    gap: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    ...cardShadow,
+  },
+  tile: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ctaSoft,
+  },
+  texts: {
+    flex: 1,
+    gap: spacing.xs,
   },
   itemPressed: {
     backgroundColor: colors.accent,

@@ -12,6 +12,7 @@ import { Button } from '@/components/Button';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { Logo } from '@/components/Logo';
 import { Notice } from '@/components/Notice';
+import { ROLE_ICONS } from '@/components/Icon';
 import { OptionList } from '@/components/OptionList';
 import { Screen } from '@/components/Screen';
 import { ServerStatus } from '@/components/ServerStatus';
@@ -63,6 +64,7 @@ export default function WelcomeScreen() {
               value,
               label: t(`welcome.roles.${value}`),
               description: t(`welcome.roles.${value}Description`),
+              icon: ROLE_ICONS[value],
             }))}
             selected={role === null ? [] : [role]}
             onToggle={(next) => {

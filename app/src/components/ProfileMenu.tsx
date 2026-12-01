@@ -4,34 +4,81 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { colors, minTouchSize, radius, spacing } from '@/theme';
+import { colors, minTouchSize, radius, spacing, cardShadow } from '@/theme';
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 
-type Item = { key: 'active' | 'past' | 'zakat' | 'impact' | 'edit'; go: () => void };
+type Item = { key: 'active' | 'past' | 'zakat' | 'impact' | 'edit'; icon: IconName; go: () => void };
 
-export function ProfileMenu() {
+/**
+ * D-94 menu, also opened by the customer's Profile tab (D-134): Active reservations, Past reservations, Zakat
+ * receipts, Impact and Edit profile, shown as the mockups' bottom sheet with icon rows.
+ */
+export function ProfileMenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { direction } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const choose = (go: () => void) => () => {
-    setOpen(false);
+    onClose();
     go();
   };
   const items: Item[] = [
     // The list route is app/reservations/index.tsx; written as a URL so it does not depend on the generated route
     // types (app/.expo/types, made by expo start and not in git).
-    { key: 'active', go: () => router.push('/reservations?scope=active' as Href) },
-    { key: 'past', go: () => router.push('/reservations?scope=past' as Href) },
+    { key: 'active', icon: 'bag', go: () => router.push('/reservations?scope=active' as Href) },
+    { key: 'past', icon: 'clock', go: () => router.push('/reservations?scope=past' as Href) },
     // US-43 (FR-TGI-06): the consumer's Zakat receipts.
-    { key: 'zakat', go: () => router.push('/zakat' as Href) },
+    { key: 'zakat', icon: 'gift', go: () => router.push('/zakat' as Href) },
     // US-44 (FR-TGI-07): the impact numbers.
-    { key: 'impact', go: () => router.push('/impact' as Href) },
-    { key: 'edit', go: () => router.push('/profile') },
+    { key: 'impact', icon: 'barChart', go: () => router.push('/impact' as Href) },
+    { key: 'edit', icon: 'user', go: () => router.push('/profile') },
   ];
+
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable
+        testID="profile-menu-close"
+        accessibilityRole="button"
+        accessibilityLabel={t('profile.close')}
+        style={styles.backdrop}
+        onPress={onClose}
+      />
+      <View
+        testID="profile-menu"
+        style={[styles.menu, { direction, paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+        accessibilityRole="menu"
+      >
+        <View style={styles.handle} />
+        {items.map((item) => (
+          <Pressable
+            key={item.key}
+            testID={`profile-menu-${item.key}`}
+            accessibilityRole="menuitem"
+            onPress={choose(item.go)}
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          >
+            <View style={styles.tile}>
+              <Icon name={item.icon} size={20} color="cta" />
+            </View>
+            <AppText variant="label" style={styles.itemText}>
+              {t(`profile.${item.key}`)}
+            </AppText>
+            <Icon name="chevron" size={18} color="textMuted" />
+          </Pressable>
+        ))}
+      </View>
+    </Modal>
+  );
+}
+
+export function ProfileMenu() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -50,37 +97,12 @@ export function ProfileMenu() {
           <View style={styles.body} />
         </View>
       </Pressable>
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+      <ProfileMenuSheet
+        open={open}
+        onClose={() => {
           setOpen(false);
         }}
-      >
-        <Pressable
-          testID="profile-menu-close"
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.close')}
-          style={styles.backdrop}
-          onPress={() => {
-            setOpen(false);
-          }}
-        />
-        <View testID="profile-menu" style={[styles.menu, { direction }]} accessibilityRole="menu">
-          {items.map((item) => (
-            <Pressable
-              key={item.key}
-              testID={`profile-menu-${item.key}`}
-              accessibilityRole="menuitem"
-              onPress={choose(item.go)}
-              style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-            >
-              <AppText>{t(`profile.${item.key}`)}</AppText>
-            </Pressable>
-          ))}
-        </View>
-      </Modal>
+      />
     </>
   );
 }
@@ -132,18 +154,42 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
-    top: 72,
-    end: spacing.lg,
-    minWidth: 220,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    bottom: 0,
+    start: 0,
+    end: 0,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    borderTopStartRadius: radius.xl,
+    borderTopEndRadius: radius.xl,
+    backgroundColor: colors.background,
+    ...cardShadow,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.border,
   },
   item: {
-    minHeight: minTouchSize,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: minTouchSize + 8,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+  },
+  tile: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.ctaSoft,
+  },
+  itemText: {
+    flex: 1,
   },
 });

@@ -3,13 +3,14 @@
 // the notification's data (NFR-06). Opening the screen marks them read; a notification opens its reservation or offer.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Redirect, Stack, router } from 'expo-router';
+import { Redirect, Stack, router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { getNotifications, readNotifications, type AppNotification } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
+import { localDigits } from '@/i18n/digits';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime, formatTime } from '@/listings/formatDateTime';
 import { colors, minTouchSize, radius, spacing } from '@/theme';
@@ -45,10 +46,28 @@ export default function NotificationsScreen() {
     const name = mine ?? other ?? t('quickPost.title');
     const shop = n.data.shopName ?? '';
     const time = n.data.offerExpiresAt === undefined ? '' : formatTime(n.data.offerExpiresAt, language);
-    return t(`notifications.kinds.${n.kind}`, { name, shop, time });
+    // D-133: a warning says what it is about; the administrator's note follows any account notification.
+    const key = n.kind === 'account_warned' ? `account_warned_${n.data.about ?? 'bad_bag'}` : n.kind;
+    const text = t(`notifications.kinds.${key}`, {
+      name,
+      shop,
+      time,
+      contact: n.data.contact ?? '',
+      noShows: localDigits(n.data.noShows ?? '', language),
+    });
+    return n.data.note === undefined ? text : `${text} ${t('notifications.note', { note: n.data.note })}`;
   };
 
   const open = (n: AppNotification) => {
+    // D-133: an administrator's flag or report opens its list.
+    if (n.kind === 'account_flagged') {
+      router.push('/admin/flags' as Href);
+      return;
+    }
+    if (n.kind === 'bad_bag_report') {
+      router.push('/admin/reports' as Href);
+      return;
+    }
     if (n.kind === 'waitlist_offer' && n.data.listingId !== undefined) {
       router.push({
         pathname: '/offers/[id]',

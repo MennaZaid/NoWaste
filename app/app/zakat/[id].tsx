@@ -17,7 +17,7 @@ import { Screen } from '@/components/Screen';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime } from '@/listings/formatDateTime';
 import { listingText } from '@/listings/listingText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 import { receiptHtml } from '@/zakat/receiptHtml';
 
 export default function ZakatReceiptScreen() {
@@ -169,10 +169,11 @@ const styles = StyleSheet.create({
   box: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
   row: {
     gap: spacing.xs,

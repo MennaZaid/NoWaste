@@ -69,4 +69,12 @@ describe('NFR-08a listing photos are compressed to 500 KB or less', () => {
 
     expect(await compressPhoto('file:///camera.jpg', PHOTO_MAX_BYTES, tools)).toBeNull();
   });
+  test('NFR-08a a size that is read asynchronously (counted from the bytes) is used like any other size', async () => {
+    const tools: PhotoTools = {
+      shrink: async () => 'file:///small.jpg',
+      sizeOf: async () => 120 * 1024,
+    };
+
+    expect(await compressPhoto('file:///camera.jpg', PHOTO_MAX_BYTES, tools)).toBe('file:///small.jpg');
+  });
 });

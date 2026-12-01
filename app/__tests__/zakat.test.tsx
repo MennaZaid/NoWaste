@@ -166,7 +166,7 @@ async function openForm(waitForCharity = true) {
 /** Profile menu -> Zakat receipts -> the receipt. */
 async function openReceipt() {
   await renderApp('/home');
-  await fireEvent.press(await screen.findByTestId('header-profile'));
+  await fireEvent.press(await screen.findByTestId('tab-profile'));
   await fireEvent.press(await screen.findByText(en.profile.zakat));
   await fireEvent.press(await screen.findByTestId('zakat-receipt-z1'));
   await screen.findByTestId('zakat-receipt-number');
@@ -292,7 +292,7 @@ describe('FR-TGI-06 the receipt', () => {
 
   test('FR-TGI-06 the receipts list opens from Zakat receipts', async () => {
     await renderApp('/home');
-    await fireEvent.press(await screen.findByTestId('header-profile'));
+    await fireEvent.press(await screen.findByTestId('tab-profile'));
     await fireEvent.press(await screen.findByText(en.profile.zakat));
 
     expect(await screen.findByTestId('zakat-receipt-z1')).toBeOnTheScreen();

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -16,6 +16,11 @@ interface ScreenProps {
   backgroundColor?: string;
   /** A bar drawn by the screen itself above the content, for screens without the navigation header (D-53). */
   header?: ReactNode;
+  /**
+   * D-134: the mockups' green top (logo or title) with the content on a cream panel with rounded top corners, as on
+   * Log in and Create account. Only for scrolling screens.
+   */
+  hero?: ReactNode;
 }
 
 export function Screen({
@@ -25,25 +30,45 @@ export function Screen({
   contentStyle,
   backgroundColor = colors.background,
   header,
+  hero,
 }: ScreenProps) {
   const { direction } = useLanguage();
 
-  const content = scroll ? (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[styles.scrollContent, contentStyle]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
-  ) : (
-    <View style={[styles.flex, contentStyle]}>{children}</View>
-  );
+  const content =
+    scroll && hero !== undefined ? (
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.heroScroll}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+        >
+          <View style={styles.hero}>{hero}</View>
+          <View style={[styles.sheet, contentStyle]}>{children}</View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    ) : scroll ? (
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.scrollContent, contentStyle]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    ) : (
+      <View style={[styles.flex, contentStyle]}>{children}</View>
+    );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor, direction }]}>
+    <SafeAreaView
+      edges={edges}
+      style={[
+        styles.flex,
+        { backgroundColor: hero !== undefined ? colors.primary : backgroundColor, direction },
+      ]}
+    >
       <View testID="screen-root" style={[styles.flex, { direction }]}>
         {header}
         {content}
@@ -55,6 +80,25 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  heroScroll: {
+    flexGrow: 1,
+  },
+  hero: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl + spacing.md,
+    gap: spacing.sm,
+  },
+  sheet: {
+    flexGrow: 1,
+    marginTop: -spacing.xl,
+    backgroundColor: colors.background,
+    borderTopStartRadius: radius.xl + 8,
+    borderTopEndRadius: radius.xl + 8,
+    padding: spacing.xl,
+    paddingTop: spacing.xxl,
+    gap: spacing.lg,
   },
   scrollContent: {
     flexGrow: 1,

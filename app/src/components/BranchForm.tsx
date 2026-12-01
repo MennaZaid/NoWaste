@@ -9,7 +9,7 @@ import { LocationPicker } from './LocationPicker';
 import type { Coordinates } from './MapView';
 import { TimeField } from './TimeField';
 import { hoursErrorKey } from '@/listings/clockTime';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, cardShadow } from '@/theme';
 
 export interface BranchDraft {
   address: string;
@@ -92,9 +92,10 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...cardShadow,
   },
 });

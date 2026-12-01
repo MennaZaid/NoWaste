@@ -25,6 +25,19 @@ import { myNotificationsHandler, readNotificationsHandler } from './notification
 import { donateZakatHandler, myZakatHandler, zakatCharitiesHandler, zakatReceiptHandler } from './zakat.js';
 import { getRamadanHandler, setRamadanHandler } from './ramadan.js';
 import { myShopRatingsHandler, offerReviewsHandler, rateReservationHandler } from './ratings.js';
+import {
+  decideFlagHandler,
+  decideReportHandler,
+  listAccountsHandler,
+  listFlagsHandler,
+  listReportsHandler,
+  reinstateAccountHandler,
+  removeAccountHandler,
+  reportBadBagHandler,
+  reportPhotoHandler,
+  suspendAccountHandler,
+  uploadReportPhotoHandler,
+} from './moderation.js';
 import { getImpactHandler, recordLandfillHandler } from './impact.js';
 import {
   addBranchHandler,
@@ -126,6 +139,27 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
     roles: ['admin'],
     handler: decideHandler('reject'),
   },
+  // US-08 (FR-ACC-08, D-133): suspend, remove or reinstate accounts.
+  { method: 'get', path: '/admin/accounts', roles: ['admin'], handler: listAccountsHandler },
+  {
+    method: 'post',
+    path: '/admin/accounts/:userId/suspend',
+    roles: ['admin'],
+    handler: suspendAccountHandler,
+  },
+  { method: 'post', path: '/admin/accounts/:userId/remove', roles: ['admin'], handler: removeAccountHandler },
+  {
+    method: 'post',
+    path: '/admin/accounts/:userId/reinstate',
+    roles: ['admin'],
+    handler: reinstateAccountHandler,
+  },
+  // US-49 (FR-TGI-10, D-133): bad-bag reports; US-42 (FR-TGI-04, D-133): flagged customers.
+  { method: 'get', path: '/admin/reports', roles: ['admin'], handler: listReportsHandler },
+  { method: 'get', path: '/admin/reports/:id/photo', roles: ['admin'], handler: reportPhotoHandler },
+  { method: 'post', path: '/admin/reports/:id/decide', roles: ['admin'], handler: decideReportHandler },
+  { method: 'get', path: '/admin/flags', roles: ['admin'], handler: listFlagsHandler },
+  { method: 'post', path: '/admin/flags/:id/decide', roles: ['admin'], handler: decideFlagHandler },
   // US-10, US-11, US-13 (SDD C-05).
   { method: 'get', path: '/vendors/me', roles: ['vendor'], handler: getShopHandler },
   // US-40 (FR-TGI-02, D-129): the vendor sees its own ratings.
@@ -147,6 +181,9 @@ export const protectedRoutes: readonly ProtectedRoute[] = [
   { method: 'get', path: '/listings/nearby/:id/reviews', roles: ['consumer'], handler: offerReviewsHandler },
   // US-40 (FR-TGI-01, D-129): the consumer rates the vendor of a Completed reservation, once.
   { method: 'post', path: '/reservations/:id/rating', roles: ['consumer'], handler: rateReservationHandler },
+  // US-48 (FR-TGI-09, D-133): the consumer reports a bad bag, with an optional photo.
+  { method: 'post', path: '/reports/photo', roles: ['consumer'], handler: uploadReportPhotoHandler },
+  { method: 'post', path: '/reservations/:id/report', roles: ['consumer'], handler: reportBadBagHandler },
   // US-43 (FR-TGI-05, FR-TGI-06, D-113 to D-116): Zakat donation and its receipt.
   {
     method: 'get',

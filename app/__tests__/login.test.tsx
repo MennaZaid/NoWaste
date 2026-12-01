@@ -3,7 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { getMe, login, logout, updateMyLanguage, type SessionUser } from '@/api/client';
+import { getMe, getMySuspension, login, logout, updateMyLanguage, type SessionUser } from '@/api/client';
 import { TOKEN_KEY } from '@/auth/tokenStorage';
 import { renderApp } from './helpers/renderApp';
 import { headerDirections, headerSlotContents } from './helpers/headerDirection';
@@ -25,6 +25,7 @@ jest.mock('@/api/client', () => ({
   login: jest.fn(),
   logout: jest.fn().mockResolvedValue(undefined),
   getMe: jest.fn(),
+  getMySuspension: jest.fn().mockResolvedValue({ kind: 'none' }),
   // D-65: the consumer home loads the offers near the consumer.
   getNearbyOffers: jest.fn().mockResolvedValue({
     kind: 'ok',
@@ -41,6 +42,7 @@ jest.mock('@/api/client', () => ({
 const mockedLogin = jest.mocked(login);
 const mockedLogout = jest.mocked(logout);
 const mockedGetMe = jest.mocked(getMe);
+const mockedSuspension = jest.mocked(getMySuspension);
 const mockedUpdateLanguage = jest.mocked(updateMyLanguage);
 const store = (SecureStore as unknown as { __secureStore: Map<string, string> }).__secureStore;
 
@@ -53,6 +55,8 @@ beforeEach(async () => {
   store.clear();
   mockedLogin.mockReset();
   mockedGetMe.mockReset();
+  mockedSuspension.mockReset();
+  mockedSuspension.mockResolvedValue({ kind: 'none' });
   mockedLogout.mockClear();
   mockedUpdateLanguage.mockClear();
 });
@@ -312,6 +316,72 @@ describe('E-ACC-05 E-ACC-06 account status after login', () => {
     expect(await screen.findByTestId('home-suspended')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-vendor')).toBeNull();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
+  });
+
+  test('E-ACC-06 FR-TGI-04 a customer suspended for missed pickups sees why, the note of the team and since when', async () => {
+    mockedSuspension.mockResolvedValue({
+      kind: 'ok',
+      suspension: {
+        since: '2026-12-01T10:00:00.000Z',
+        note: 'Please cancel if you cannot come',
+        cause: 'no_shows',
+        noShows: 3,
+        withinDays: 30,
+      },
+    });
+    mockedLogin.mockResolvedValue({ kind: 'ok', token: 't', user: user({ status: 'Suspended' }) });
+    await openLogin();
+
+    await logInWith('mona@example.com');
+
+    const reason = await screen.findByTestId('home-suspension-reason');
+    expect(mockedSuspension).toHaveBeenCalledWith('t');
+    expect(
+      within(reason).getByText('Your account was suspended because of missed pickups: 3 within 30 days.'),
+    ).toBeOnTheScreen();
+    expect(within(reason).getByTestId('home-suspension-note')).toHaveTextContent(
+      'Message from the NoWaste team: Please cancel if you cannot come',
+    );
+    expect(within(reason).getByText(/^Suspended since /)).toBeOnTheScreen();
+  });
+
+  test('E-ACC-06 FR-TGI-10 a vendor suspended after a bad-bag report sees that reason', async () => {
+    mockedSuspension.mockResolvedValue({
+      kind: 'ok',
+      suspension: {
+        since: '2026-12-01T10:00:00.000Z',
+        note: null,
+        cause: 'bad_bag',
+        noShows: null,
+        withinDays: null,
+      },
+    });
+    mockedLogin.mockResolvedValue({
+      kind: 'ok',
+      token: 't',
+      user: user({ role: 'vendor', status: 'Suspended' }),
+    });
+    await openLogin();
+
+    await logInWith('shop@example.com');
+
+    expect(
+      await screen.findByText(
+        "Your account was suspended after the NoWaste team reviewed a customer's report of a bad bag.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-suspension-note')).toBeNull();
+  });
+
+  test('E-ACC-06 when the reason cannot be read, the general suspended message is still shown', async () => {
+    mockedSuspension.mockResolvedValue({ kind: 'unreachable' });
+    mockedLogin.mockResolvedValue({ kind: 'ok', token: 't', user: user({ status: 'Suspended' }) });
+    await openLogin();
+
+    await logInWith('mona@example.com');
+
+    expect(await screen.findByTestId('home-suspended')).toHaveTextContent(/Your account is suspended/);
+    expect(screen.queryByTestId('home-suspension-reason')).toBeNull();
   });
 
   test('E-ACC-06 a saved token of a now Suspended account shows the suspended screen', async () => {

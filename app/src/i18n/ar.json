@@ -22,7 +22,14 @@
     "applicationRejected": "تم رفض طلبك.",
     "noFoodUntilApproved": "لا يمكنك نشر الطعام أو استلامه حتى تتم الموافقة على طلبك.",
     "suspendedTitle": "الحساب موقوف",
-    "suspended": "حسابك موقوف. لا يمكنك استخدام وظائف NoWaste. تواصل مع فريق NoWaste إذا كنت تظن أن هذا خطأ."
+    "suspended": "حسابك موقوف. لا يمكنك استخدام وظائف NoWaste. تواصل مع فريق NoWaste إذا كنت تظن أن هذا خطأ.",
+    "suspendedWhy": {
+      "no_shows": "تم إيقاف حسابك بسبب طلبات لم تستلمها: {{shown}} خلال {{days}} يومًا.",
+      "bad_bag": "تم إيقاف حسابك بعد أن راجع فريق NoWaste بلاغ أحد العملاء عن كيس سيئ.",
+      "other": "أوقف فريق NoWaste حسابك."
+    },
+    "suspendedNote": "رسالة من فريق NoWaste: {{note}}",
+    "suspendedSince": "موقوف منذ {{date}}"
   },
   "welcome": {
     "title": "مرحبًا بك في NoWaste",

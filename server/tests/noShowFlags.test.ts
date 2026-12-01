@@ -191,6 +191,32 @@ describe('FR-TGI-04 D-133 the administrator reviews a flagged customer', () => {
     expect((await readPayments(reservationId))[0]?.status).toBe('Refunded');
   });
 
+  test('E-ACC-06 FR-TGI-04 a customer suspended from a no-show flag can read why: the missed pickups, the days and the note', async () => {
+    await missed(20, 10, 1);
+    const [flag] = await openFlags();
+    await decide(flag?.id ?? '', { action: 'suspend', note: 'You missed three pickups this month' });
+
+    const response = await get(app, '/auth/suspension', await tokenFor(app, consumer.email));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      since: NOW.toISOString(),
+      note: 'You missed three pickups this month',
+      cause: 'no_shows',
+      noShows: 3,
+      withinDays: 30,
+    });
+  });
+
+  test('E-ACC-06 an account that is not suspended gets 404 not_suspended; without a login 401', async () => {
+    const response = await get(app, '/auth/suspension', consumer.token);
+    const anonymous = await get(app, '/auth/suspension', '');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: 'not_suspended' });
+    expect(anonymous.status).toBe(401);
+  });
+
   test('FR-TGI-04 D-133 a suspended customer can be reinstated from the accounts list', async () => {
     await missed(20, 10, 1);
     const [flag] = await openFlags();

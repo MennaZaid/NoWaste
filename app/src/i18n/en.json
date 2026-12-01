@@ -22,7 +22,14 @@
     "applicationRejected": "Your application was Rejected.",
     "noFoodUntilApproved": "You cannot post or receive food until your application is approved.",
     "suspendedTitle": "Account suspended",
-    "suspended": "Your account is suspended. You cannot use NoWaste functions. Contact the NoWaste team if you think this is a mistake."
+    "suspended": "Your account is suspended. You cannot use NoWaste functions. Contact the NoWaste team if you think this is a mistake.",
+    "suspendedWhy": {
+      "no_shows": "Your account was suspended because of missed pickups: {{shown}} within {{days}} days.",
+      "bad_bag": "Your account was suspended after the NoWaste team reviewed a customer's report of a bad bag.",
+      "other": "Your account was suspended by the NoWaste team."
+    },
+    "suspendedNote": "Message from the NoWaste team: {{note}}",
+    "suspendedSince": "Suspended since {{date}}"
   },
   "welcome": {
     "title": "Welcome to NoWaste",

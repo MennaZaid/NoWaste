@@ -214,6 +214,33 @@ async function protectedCall(path: string, init: RequestInit, token: string) {
   return { kind: 'response', status: response.status, data } as const;
 }
 
+/** Why an account is suspended (E-ACC-06, Maryam, 2026-12-01). */
+export interface Suspension {
+  since: string;
+  /** The NoWaste team's note to the owner, or null. */
+  note: string | null;
+  cause: 'no_shows' | 'bad_bag' | 'other';
+  /** For cause no_shows: the missed pickups counted, and in how many days (BR-08). */
+  noShows: number | null;
+  withinDays: number | null;
+}
+
+/** GET /auth/suspension: why the logged-in account is suspended; `none` when it is not (404). */
+export async function getMySuspension(
+  token: string,
+): Promise<
+  { kind: 'ok'; suspension: Suspension } | { kind: 'none' } | { kind: 'unreachable' } | { kind: 'unexpected' }
+> {
+  const result = await protectedCall('/auth/suspension', {}, token);
+  if (result.kind === 'unreachable') return result;
+  if (result.kind !== 'response') return { kind: 'unexpected' };
+  if (result.status === 404) return { kind: 'none' };
+  const data = result.data;
+  return result.status === 200 && data !== null && typeof data.since === 'string'
+    ? { kind: 'ok', suspension: data as unknown as Suspension }
+    : { kind: 'unexpected' };
+}
+
 /** GET /users/me. */
 export async function getMe(token: string): Promise<Protected<{ kind: 'ok'; user: SessionUser }>> {
   const result = await protectedCall('/users/me', {}, token);

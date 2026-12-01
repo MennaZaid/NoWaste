@@ -281,3 +281,42 @@ export async function recordWarning(
     [userId, adminId, note, now],
   );
 }
+
+/** Why an account is suspended (Maryam, 2026-12-01): from the no-show flag or bad-bag report decided with it. */
+export interface SuspensionRecord {
+  since: Date;
+  /** The administrator's note to the owner, or null. */
+  note: string | null;
+  cause: 'no_shows' | 'bad_bag' | 'other';
+  /** For a no-show flag: the number of missed pickups it counted. */
+  noShows: number | null;
+}
+
+/**
+ * The latest suspension of an account and its cause, or undefined when none was recorded. A flag or report decided
+ * as Suspended at or after the suspension is its cause (the decision is saved right after the suspension).
+ */
+export async function findSuspension(userId: string): Promise<SuspensionRecord | undefined> {
+  const result = await getPool().query<{
+    since: Date;
+    note: string | null;
+    flagNoShows: number | null;
+    badBag: boolean;
+  }>(
+    `SELECT a.created_at AS since, a.note,
+       (SELECT f.no_shows FROM account_flags f
+         WHERE f.user_id = a.user_id AND f.status = 'Suspended' AND f.reviewed_at >= a.created_at
+         ORDER BY f.reviewed_at DESC LIMIT 1) AS "flagNoShows",
+       EXISTS (SELECT 1 FROM bad_bag_reports b
+         WHERE b.vendor_id = a.user_id AND b.status = 'Suspended' AND b.reviewed_at >= a.created_at) AS "badBag"
+     FROM account_actions a
+     WHERE a.user_id = $1 AND a.action = 'Suspended'
+     ORDER BY a.created_at DESC, a.id DESC
+     LIMIT 1`,
+    [userId],
+  );
+  const row = result.rows[0];
+  if (row === undefined) return undefined;
+  const cause = row.flagNoShows !== null ? 'no_shows' : row.badBag ? 'bad_bag' : 'other';
+  return { since: row.since, note: row.note, cause, noShows: row.flagNoShows };
+}

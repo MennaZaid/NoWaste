@@ -13,6 +13,7 @@ import { AppText } from '@/components/AppText';
 import { AdminStats } from '@/components/AdminStats';
 import { ApplicationsList } from '@/components/ApplicationsList';
 import { ConsumerHome } from '@/components/ConsumerHome';
+import { SuspensionReason } from '@/components/SuspensionReason';
 import { Notice } from '@/components/Notice';
 import { PartnerHome } from '@/components/PartnerHome';
 import { RejectedApplication } from '@/components/RejectedApplication';
@@ -53,7 +54,9 @@ export default function HomeScreen() {
           <AppText variant="heading" accessibilityRole="header">
             {t('home.suspendedTitle')}
           </AppText>
-          <Notice tone="error" message={t('home.suspended')} />
+          {/* E-ACC-06: why, with the NoWaste team's note (Maryam, 2026-12-01). */}
+          <SuspensionReason token={token} />
+          <Notice tone="info" message={t('home.suspended')} />
         </View>
       </Screen>
     );

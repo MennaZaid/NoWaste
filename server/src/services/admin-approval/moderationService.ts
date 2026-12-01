@@ -9,6 +9,7 @@
 import { MODERATION_ACTIONS, validateModerationNote, type ModerationAction } from '@nowaste/shared';
 import { clock } from '../../domain/clock.js';
 import { SrsError } from '../../domain/errors.js';
+import { getSetting } from '../../data/settingsRepository.js';
 import {
   applyReinstatement,
   applySuspension,
@@ -18,6 +19,7 @@ import {
   recordWarning,
   type AccountRecord,
   type AccountStatus,
+  findSuspension,
 } from '../../data/moderationRepository.js';
 import { closeReport, findReport } from '../../data/reportRepository.js';
 import { closeFlag, findFlag } from '../../data/flagRepository.js';
@@ -195,4 +197,35 @@ export async function decideFlag(
     throw notAllowed((await findFlag(flag.id))?.status ?? flag.status);
   }
   return { id: flag.id, userId: flag.userId, status: DECIDED[action] };
+}
+
+export interface SuspensionView {
+  since: string;
+  note: string | null;
+  cause: 'no_shows' | 'bad_bag' | 'other';
+  /** For cause no_shows: the missed pickups counted and the BR-08 days they were counted in. */
+  noShows: number | null;
+  withinDays: number | null;
+}
+
+/**
+ * GET /auth/suspension (E-ACC-06, Maryam, 2026-12-01): why the logged-in account is suspended, so the app can tell
+ * the owner. 404 not_suspended for an account that is not suspended. Answers only about the caller's own account.
+ */
+export async function getMySuspension(user: { id: string; status: string }): Promise<SuspensionView> {
+  if (user.status !== 'Suspended') throw new SrsError(404, { error: 'not_suspended' });
+  const found = await findSuspension(user.id);
+  let withinDays: number | null = null;
+  if (found?.cause === 'no_shows') {
+    const value = (await getSetting('BR-08'))?.value as { within_days?: unknown } | null | undefined;
+    withinDays = typeof value?.within_days === 'number' ? value.within_days : null;
+  }
+  return {
+    // A suspension recorded before account_actions existed has no details: shown as a plain suspension.
+    since: (found?.since ?? clock.now()).toISOString(),
+    note: found?.note ?? null,
+    cause: found?.cause ?? 'other',
+    noShows: found?.noShows ?? null,
+    withinDays,
+  };
 }

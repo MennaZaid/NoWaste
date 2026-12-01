@@ -8,6 +8,7 @@ import request from 'supertest';
 import { createApp } from '../src/api/app.js';
 import { closePool } from '../src/data/db.js';
 import { clock } from '../src/domain/clock.js';
+import { findUserById } from '../src/data/userRepository.js';
 import { createAccount, tokenFor } from './helpers/accounts.js';
 import {
   deleteAllUsers,
@@ -272,6 +273,18 @@ describe('FR-TGI-10 the administrator reviews the bad-bag reports', () => {
 
     expect(response.body).toMatchObject({ status: 'Suspended' });
     expect(await readUserStatus(vendor.id)).toBe('Suspended');
+  });
+
+  test('E-ACC-06 FR-TGI-10 a vendor suspended from a bad-bag report can read why, with the note', async () => {
+    await report(consumer, await collectedBag(), SPOILED);
+    const [open] = await openReports();
+    await decide(open?.id ?? '', { action: 'suspend', note: 'Third spoiled bag' });
+    const email = (await findUserById(vendor.id))?.email ?? '';
+
+    const response = await get(app, '/auth/suspension', await tokenFor(app, email));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ cause: 'bad_bag', note: 'Third spoiled bag', noShows: null });
   });
 
   test('FR-TGI-10 a report already decided cannot be decided again; an unknown action is refused', async () => {

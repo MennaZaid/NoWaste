@@ -1,10 +1,11 @@
 // D-88 (US-26): a pop-up sheet that slides up from the bottom of the screen with one filter control (distance, price
 // or pickup time) and its buttons. Tapping outside the sheet or the back button closes it without applying anything.
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
+import { useKeyboardOverlap } from './useKeyboardOverlap';
 
 interface FilterSheetProps {
   visible: boolean;
@@ -18,9 +19,16 @@ interface FilterSheetProps {
 
 export function FilterSheet({ visible, title, closeLabel, onClose, children, testID }: FilterSheetProps) {
   const { direction } = useLanguage();
+  const area = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(area);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* The sheet sits right above the keyboard while typing (a price), on Android too (Maryam, 2026-12-01). */}
+      <View
+        ref={area}
+        testID={testID === undefined ? undefined : `${testID}-keyboard-area`}
+        style={[styles.fill, { paddingBottom: keyboard }]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
@@ -33,7 +41,7 @@ export function FilterSheet({ visible, title, closeLabel, onClose, children, tes
           </AppText>
           {children}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

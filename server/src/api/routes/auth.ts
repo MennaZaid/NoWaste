@@ -4,7 +4,8 @@
 import { Router, type RequestHandler } from 'express';
 import { signUp } from '../../services/account/accountService.js';
 import { logIn, logOut } from '../../services/account/authService.js';
-import { authOf } from '../middleware/auth.js';
+import { getMySuspension } from '../../services/admin-approval/moderationService.js';
+import { authenticate, authOf } from '../middleware/auth.js';
 
 function bodyOf(body: unknown): Record<string, unknown> {
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
@@ -29,6 +30,12 @@ export function authRouter(): Router {
       partnerProfile,
     });
     res.status(201).json(user);
+  });
+
+  // E-ACC-06 (Maryam, 2026-12-01): a suspended account is refused on every protected route, so why it is suspended is
+  // read here, behind the token check only. It answers about the caller's own account and nothing else.
+  router.get('/auth/suspension', authenticate, async (_req, res) => {
+    res.status(200).json(await getMySuspension(authOf(res).user));
   });
 
   router.post('/auth/login', async (req, res) => {

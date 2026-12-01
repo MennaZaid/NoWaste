@@ -495,7 +495,8 @@ describe('E-ACC-02 invalid application fields', () => {
 
 describe('E-ACC-01 email or phone already registered', () => {
   test('E-ACC-01 a vendor using an email a consumer already has is refused', async () => {
-    await register({ ...account, email: 'mona@example.com' });
+    // D-135: a customer gives a full name.
+    await register({ ...account, fullName: 'Mona Ali', email: 'mona@example.com' });
     const response = await vendor({}, 'MONA@example.com');
 
     expect(response.status).toBe(409);
@@ -530,8 +531,15 @@ describe('SRS 2.7 administrator accounts are created by the team', () => {
   });
 
   test('FR-ACC-01 role consumer, or no role, still creates an Active consumer and ignores any profile', async () => {
-    const withRole = await register({ ...account, email: 'a@example.com', role: 'consumer', vendorProfile });
-    const withoutRole = await register({ ...account, email: 'b@example.com' });
+    // D-135: a customer gives a full name.
+    const withRole = await register({
+      ...account,
+      fullName: 'Mona Ali',
+      email: 'a@example.com',
+      role: 'consumer',
+      vendorProfile,
+    });
+    const withoutRole = await register({ ...account, fullName: 'Mona Ali', email: 'b@example.com' });
 
     expect((withRole.body as { status: string }).status).toBe('Active');
     expect((withoutRole.body as { role: string }).role).toBe('consumer');

@@ -9,7 +9,7 @@ import { login } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { Logo } from '@/components/Logo';
+import { BrandMark } from '@/components/BrandMark';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -53,12 +53,18 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen scroll hero={<Logo width={150} />}>
+    <Screen scroll hero={<BrandMark />}>
       <View testID="login-screen" style={[styles.form, { direction }]}>
-        <AppText variant="title" center>
-          {t('login.title')}
-        </AppText>
-        <AppText color="textMuted" center>
+        {/* D-135: the mockups' Welcome back! with a short line under it; the old intro stays as the field hint. */}
+        <View style={styles.texts}>
+          <AppText variant="title" center accessibilityRole="header">
+            {t('login.welcomeBack')}
+          </AppText>
+          <AppText color="textMuted" center>
+            {t('login.subtitle')}
+          </AppText>
+        </View>
+        <AppText variant="caption" color="textMuted">
           {t('login.intro')}
         </AppText>
 
@@ -121,6 +127,20 @@ export default function LoginScreen() {
             void submit();
           }}
         />
+        {/* D-135: New here? Create an account opens Sign up as. */}
+        <View style={styles.newHere}>
+          <AppText variant="caption" color="textMuted">
+            {t('login.newHere')}
+          </AppText>
+          <Button
+            testID="login-create-account"
+            variant="link"
+            label={t('login.createAccount')}
+            onPress={() => {
+              router.push('/signup' as never);
+            }}
+          />
+        </View>
       </View>
     </Screen>
   );
@@ -129,5 +149,14 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   form: {
     gap: spacing.lg,
+  },
+  texts: {
+    gap: spacing.xs,
+  },
+  newHere: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

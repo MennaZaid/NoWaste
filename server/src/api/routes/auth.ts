@@ -14,9 +14,20 @@ export function authRouter(): Router {
   const router = Router();
 
   router.post('/auth/register', async (req, res) => {
-    const { email, phone, password, language, role, vendorProfile, partnerProfile } = bodyOf(req.body);
+    const { email, phone, password, language, role, fullName, vendorProfile, partnerProfile } = bodyOf(
+      req.body,
+    );
     // Only these fields are read; anything else in the body is ignored.
-    const user = await signUp({ email, phone, password, language, role, vendorProfile, partnerProfile });
+    const user = await signUp({
+      email,
+      phone,
+      password,
+      language,
+      role,
+      fullName,
+      vendorProfile,
+      partnerProfile,
+    });
     res.status(201).json(user);
   });
 

@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type View
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { colors, radius, spacing } from '@/theme';
+import { useTabBarShown } from './TabBar';
 
 interface ScreenProps {
   children: ReactNode;
@@ -33,6 +34,9 @@ export function Screen({
   hero,
 }: ScreenProps) {
   const { direction } = useLanguage();
+  // D-134: the tab bar already keeps clear of the phone's bottom edge; padding it here too left an empty strip.
+  const tabBar = useTabBarShown();
+  const safeEdges = tabBar ? edges.filter((edge) => edge !== 'bottom') : edges;
 
   const content =
     scroll && hero !== undefined ? (
@@ -63,7 +67,7 @@ export function Screen({
 
   return (
     <SafeAreaView
-      edges={edges}
+      edges={safeEdges}
       style={[
         styles.flex,
         { backgroundColor: hero !== undefined ? colors.primary : backgroundColor, direction },

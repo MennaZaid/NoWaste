@@ -229,7 +229,7 @@ describe('FR-ACC-04 IF-COM-03 logging out', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
 
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/');
     expect(mockedLogout).toHaveBeenCalledWith('tok-4');
     expect(store.size).toBe(0);
@@ -250,7 +250,7 @@ describe('FR-ACC-04 IF-COM-03 logging out', () => {
     mockedGetMe.mockResolvedValue({ kind: 'unauthorized' });
     await renderApp('/');
 
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
     await waitFor(() => {
       expect(store.size).toBe(0);
     });
@@ -259,7 +259,7 @@ describe('FR-ACC-04 IF-COM-03 logging out', () => {
   test('FR-ACC-04 without a session the home screen sends the user to Welcome', async () => {
     const app = await renderApp('/home');
 
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/');
   });
 });

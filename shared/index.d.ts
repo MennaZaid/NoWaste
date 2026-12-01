@@ -61,6 +61,7 @@ export declare const TEXT_LIMITS: Readonly<{ name: number; address: number; desc
 
 export type ProfileField =
   | 'role'
+  | 'fullName'
   | 'shopName'
   | 'vendorType'
   | 'organisationName'
@@ -81,6 +82,8 @@ export type SignUpField = RegistrationField | ProfileField;
 
 export interface SignUpInput extends RegistrationInput {
   role?: unknown;
+  /** D-135: required for a customer (role consumer), at most TEXT_LIMITS.name characters after trimming. */
+  fullName?: unknown;
   vendorProfile?: unknown;
   partnerProfile?: unknown;
 }
@@ -140,6 +143,8 @@ export interface ValidPartnerProfile extends Omit<PartnerProfile, 'acceptedFoodT
 
 export interface ValidSignUp extends ValidRegistration {
   role: SignUpRole;
+  /** D-135: the customer's trimmed full name; null for vendors and partners. */
+  fullName: string | null;
   vendorProfile: VendorProfile | null;
   partnerProfile: ValidPartnerProfile | null;
 }

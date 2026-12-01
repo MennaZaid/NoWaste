@@ -20,21 +20,24 @@ beforeEach(async () => {
 describe('FR-ACC-09 switching between Arabic and English', () => {
   test('FR-ACC-09 the switch changes the Welcome text to Arabic and back', async () => {
     await renderApp();
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'العربية' }));
-    expect(await screen.findByText('مرحبًا بك في NoWaste')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'مستهلك' })).toBeOnTheScreen();
+    expect(await screen.findByText('أكل طيب، هدر أقل')).toBeOnTheScreen();
+    // D-135: Welcome has Log in and Sign up (the roles moved to Sign up as).
+    expect(screen.getByRole('button', { name: 'إنشاء حساب' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'English' }));
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Consumer' })).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeOnTheScreen();
   });
 
   test('FR-ACC-09 the language choice is saved on the device', async () => {
     await renderApp();
     await fireEvent.press(await screen.findByRole('button', { name: 'العربية' }));
-    await screen.findByText('مرحبًا بك في NoWaste');
+    await screen.findByText('أكل طيب، هدر أقل');
 
     expect(await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('ar');
   });
@@ -45,7 +48,7 @@ describe('FR-ACC-09 switching between Arabic and English', () => {
 
     await renderApp();
 
-    expect(await screen.findByText('مرحبًا بك في NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('أكل طيب، هدر أقل')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'العربية' })).toBeSelected();
     expect(screen.getByTestId('screen-root')).toHaveStyle({ direction: 'rtl' });
   });
@@ -53,7 +56,7 @@ describe('FR-ACC-09 switching between Arabic and English', () => {
   test('FR-ACC-09 the first launch uses English when nothing is saved yet', async () => {
     await renderApp();
 
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'English' })).toBeSelected();
   });
 
@@ -111,12 +114,12 @@ describe('IF-UI-02 the language switch stays in place (decision D-38)', () => {
 
   test('IF-UI-02 the switch keeps the order English | العربية and its side in English and in Arabic', async () => {
     await renderApp('/');
-    await screen.findByText('Welcome to NoWaste');
+    await screen.findByText('Good food, less waste');
     expect(screen.getByTestId('language-switch')).toHaveStyle({ direction: 'ltr' });
     expect(switchOrder()).toEqual(['English', 'العربية']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'العربية' }));
-    await screen.findByText('مرحبًا بك في NoWaste');
+    await screen.findByText('أكل طيب، هدر أقل');
 
     // The screen is mirrored, but the switch is not: same order, same side.
     expect(screen.getByTestId('screen-root')).toHaveStyle({ direction: 'rtl' });

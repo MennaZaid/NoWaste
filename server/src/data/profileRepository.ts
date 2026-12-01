@@ -273,7 +273,7 @@ export function resubmitApplication(
     const updated = await client.query<UserRecord>(
       `UPDATE users SET status = 'Pending', role = $2
        WHERE id = $1 AND status = 'Rejected' AND role IN ('vendor', 'charity', 'composting', 'other')
-       RETURNING id, email, phone, password_hash AS "passwordHash", role, status, language,
+       RETURNING id, email, phone, password_hash AS "passwordHash", role, status, language, full_name AS "fullName",
                  created_at AS "createdAt"`,
       [userId, application.role],
     );

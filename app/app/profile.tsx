@@ -18,6 +18,7 @@ import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { Notice } from '@/components/Notice';
 import { PasswordRules } from '@/components/PasswordRules';
 import { Screen } from '@/components/Screen';
+import { ShopMenu } from '@/components/ShopMenu';
 import { TextField } from '@/components/TextField';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { spacing } from '@/theme';
@@ -94,29 +95,8 @@ export default function ProfileScreen() {
           },
         ]
       : group === 'vendor'
-        ? [
-            {
-              key: 'hours',
-              testID: 'shop-menu-hours',
-              icon: 'clock',
-              label: t('vendorHome.openingHours'),
-              href: '/vendor/hours' as Href,
-            },
-            {
-              key: 'ratings',
-              testID: 'shop-menu-ratings',
-              icon: 'star',
-              label: t('vendorHome.myRatings'),
-              href: '/vendor/ratings' as Href,
-            },
-            {
-              key: 'impact',
-              testID: 'shop-menu-impact',
-              icon: 'barChart',
-              label: t('profile.impact'),
-              href: '/impact' as Href,
-            },
-          ]
+        ? // D-135: the vendor's rows are in ShopMenu.
+          []
         : group === 'admin'
           ? [
               {
@@ -157,19 +137,28 @@ export default function ProfileScreen() {
     <Screen scroll>
       <Stack.Screen options={{ title }} />
       <View testID="profile-screen" style={[styles.content, { direction }]}>
-        <MenuGroup>
-          {menu.map((item) => (
-            <MenuRow
-              key={item.key}
-              testID={item.testID}
-              icon={item.icon}
-              label={item.label}
-              onPress={() => {
-                router.push(item.href);
-              }}
-            />
-          ))}
-        </MenuGroup>
+        {/* D-135: the customer's name from sign-up. */}
+        {typeof user?.fullName === 'string' && user.fullName !== '' ? (
+          <AppText testID="profile-name" variant="heading" accessibilityRole="header">
+            {user.fullName}
+          </AppText>
+        ) : null}
+        {group === 'vendor' ? <ShopMenu token={token} /> : null}
+        {menu.length > 0 ? (
+          <MenuGroup>
+            {menu.map((item) => (
+              <MenuRow
+                key={item.key}
+                testID={item.testID}
+                icon={item.icon}
+                label={item.label}
+                onPress={() => {
+                  router.push(item.href);
+                }}
+              />
+            ))}
+          </MenuGroup>
+        ) : null}
         <View style={styles.section}>
           <AppText variant="label">{t('profile.languageLabel')}</AppText>
           <LanguageSwitch />

@@ -10,6 +10,7 @@ import type { Edge } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { roleGroupOf, useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
+import { AdminStats } from '@/components/AdminStats';
 import { ApplicationsList } from '@/components/ApplicationsList';
 import { ConsumerHome } from '@/components/ConsumerHome';
 import { Notice } from '@/components/Notice';
@@ -85,6 +86,8 @@ export default function HomeScreen() {
     return (
       <Screen scroll edges={EDGES} header={<HomeHeader bell />}>
         <View testID="home-admin" style={box}>
+          {/* D-135: the mockup's counts and Ramadan times banner. */}
+          {token !== null ? <AdminStats token={token} /> : null}
           <AppText variant="heading" accessibilityRole="header">
             {t('admin.pendingTitle')}
           </AppText>

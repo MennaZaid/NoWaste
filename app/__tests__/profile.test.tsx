@@ -240,7 +240,7 @@ describe('FR-ACC-06 D-95 edit profile', () => {
     await waitFor(() => {
       expect(mocked.logout).toHaveBeenCalledWith('consumer-token');
     });
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
   });
 
   test('NFR-06 the menu and the profile are in Arabic, right-to-left', async () => {

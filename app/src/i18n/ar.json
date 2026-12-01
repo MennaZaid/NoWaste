@@ -42,7 +42,15 @@
       "admin": "مسؤول",
       "adminDescription": "عضو في فريق NoWaste يراجع الطلبات"
     },
-    "adminNote": "ينشئ فريق NoWaste حسابات المسؤولين. لا يمكن إنشاء حساب مسؤول من التطبيق."
+    "adminNote": "ينشئ فريق NoWaste حسابات المسؤولين. لا يمكن إنشاء حساب مسؤول من التطبيق.",
+    "tagline": "أكل طيب، هدر أقل",
+    "signUp": "إنشاء حساب",
+    "signUpHint": "اختر كيف ستستخدم NoWaste وأنشئ حسابًا"
+  },
+  "signUp": {
+    "title": "سجّل كـ",
+    "subtitle": "اختر كيف ستستخدم NoWaste.",
+    "continue": "متابعة"
   },
   "register": {
     "title": "إنشاء حساب",
@@ -72,7 +80,9 @@
     "introPartner": "أخبرنا عن جهتك. يراجع أحد المسؤولين كل طلب شريك قبل أن تتمكن من استلام الطعام.",
     "submitApplication": "إرسال الطلب",
     "submittingApplication": "جارٍ إرسال طلبك…",
-    "accountSection": "بيانات تسجيل الدخول"
+    "accountSection": "بيانات تسجيل الدخول",
+    "fullNameLabel": "الاسم بالكامل",
+    "fullNamePlaceholder": "مثال: أحمد محمد"
   },
   "errors": {
     "fixFields": "يُرجى تصحيح الحقول المحددة.",
@@ -108,7 +118,9 @@
     "closesAtInvalid": "اختر وقت إغلاق صحيحًا.",
     "opensAtRequired": "اختر وقت الفتح.",
     "closesAtRequired": "اختر وقت الإغلاق.",
-    "closesAtSame": "اختر وقت إغلاق مختلفًا عن وقت الفتح."
+    "closesAtSame": "اختر وقت إغلاق مختلفًا عن وقت الفتح.",
+    "fullNameRequired": "أدخل اسمك بالكامل.",
+    "fullNameTooLong": "يجب ألا يزيد اسمك عن {{max}} حرفًا."
   },
   "duplicate": {
     "emailTitle": "هذا البريد الإلكتروني مسجّل بالفعل",
@@ -197,7 +209,11 @@
     "identifierPlaceholder": "name@example.com أو 01012345678",
     "passwordLabel": "كلمة المرور",
     "submit": "تسجيل الدخول",
-    "submitting": "جارٍ تسجيل الدخول…"
+    "submitting": "جارٍ تسجيل الدخول…",
+    "welcomeBack": "أهلًا بعودتك!",
+    "subtitle": "أنقذ الطعام القريب منك اليوم.",
+    "newHere": "جديد هنا؟",
+    "createAccount": "أنشئ حسابًا"
   },
   "session": {
     "logout": "تسجيل الخروج",
@@ -1081,5 +1097,41 @@
     "review": "المراجعة",
     "ramadan": "رمضان",
     "manage": "الإدارة"
+  },
+  "vendorOrders": {
+    "upcoming": "القادمة · {{count}}",
+    "completed": "المكتملة",
+    "missed": "الفائتة",
+    "window": "الاستلام {{start}}–{{end}}",
+    "loadFailed": "تعذّر تحميل الطلبات. تحقق من الاتصال وحاول مرة أخرى.",
+    "empty": {
+      "upcoming": "لا توجد أكياس محجوزة للاستلام الآن.",
+      "completed": "لم تُسلَّم أي أكياس بعد.",
+      "missed": "لا توجد طلبات فائتة."
+    }
+  },
+  "shopMenu": {
+    "shopSection": "المحل",
+    "branches": "الفروع",
+    "hours": "مواعيد العمل"
+  },
+  "branchList": {
+    "intro": "لا يمكن الاستلام إلا أثناء فتح الفرع.",
+    "openNow": "مفتوح الآن",
+    "closed": "مغلق",
+    "everyDay": "كل يوم · {{hours}}",
+    "noHours": "لا توجد مواعيد عمل بعد",
+    "edit": "تعديل",
+    "add": "+ إضافة فرع",
+    "loadFailed": "تعذّر تحميل الفروع. تحقق من الاتصال وحاول مرة أخرى."
+  },
+  "adminStats": {
+    "pending": "قيد المراجعة",
+    "vendors": "البائعون",
+    "partners": "الشركاء",
+    "update": "تحديث",
+    "ramadanTimes": "الإفطار {{iftar}} · السحور {{suhoor}}",
+    "ramadanNotSet": "لم تُحدَّد المواعيد بعد",
+    "ramadanHint": "يفتح مواعيد رمضان"
   }
 }

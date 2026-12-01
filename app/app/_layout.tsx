@@ -84,6 +84,7 @@ function Navigator() {
             options={{ title: t('applied.title'), headerBackVisible: false, gestureEnabled: false }}
           />
           <Stack.Screen name="login" options={{ title: t('login.title'), ...greenTop }} />
+          <Stack.Screen name="signup" options={{ title: t('signUp.title'), ...greenTop }} />
           <Stack.Screen
             name="home"
             // D-53: the home screen of every role draws its own header (HomeHeader: logo and Log out at the start,
@@ -107,6 +108,8 @@ function Navigator() {
           <Stack.Screen name="listings/index" options={{ title: t('myListings.title') }} />
           <Stack.Screen name="vendor/hours" options={{ title: t('openingHours.title') }} />
           <Stack.Screen name="vendor/ratings" options={{ title: t('rating.myTitle') }} />
+          <Stack.Screen name="vendor/orders" options={{ title: t('tabs.orders') }} />
+          <Stack.Screen name="vendor/branches" options={{ title: t('shopMenu.branches') }} />
           <Stack.Screen name="offers/[id]" options={{ title: t('offers.detailsTitle') }} />
           <Stack.Screen name="reservations/[id]" options={{ title: t('reservation.title') }} />
           <Stack.Screen name="reservations/index" options={{ title: t('profile.active') }} />

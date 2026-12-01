@@ -14,6 +14,8 @@ export interface UserRecord {
   role: Role;
   status: AccountStatus;
   language: Language;
+  /** D-135: the customer's full name; null for older accounts and other roles. */
+  fullName: string | null;
   createdAt: Date;
 }
 
@@ -24,6 +26,8 @@ export interface NewUser {
   role: Role;
   status: AccountStatus;
   language: Language;
+  /** D-135: a customer's full name. */
+  fullName?: string | null;
 }
 
 /** Thrown when the email or phone already exists (unique constraint), so the service can answer E-ACC-01. */
@@ -33,7 +37,7 @@ export class DuplicateUserError extends Error {
   }
 }
 
-const columns = `id, email, phone, password_hash AS "passwordHash", role, status, language, created_at AS "createdAt"`;
+const columns = `id, email, phone, password_hash AS "passwordHash", role, status, language, full_name AS "fullName", created_at AS "createdAt"`;
 
 /** Anything that can run a query: the pool, or a client inside a transaction. */
 type Queryable = Pick<Pool, 'query'> | Pick<PoolClient, 'query'>;
@@ -41,10 +45,18 @@ type Queryable = Pick<Pool, 'query'> | Pick<PoolClient, 'query'>;
 export async function insertUser(user: NewUser, db: Queryable = getPool()): Promise<UserRecord> {
   try {
     const result = await db.query<UserRecord>(
-      `INSERT INTO users (email, phone, password_hash, role, status, language)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO users (email, phone, password_hash, role, status, language, full_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING ${columns}`,
-      [user.email, user.phone, user.passwordHash, user.role, user.status, user.language],
+      [
+        user.email,
+        user.phone,
+        user.passwordHash,
+        user.role,
+        user.status,
+        user.language,
+        user.fullName ?? null,
+      ],
     );
     const row = result.rows[0];
     if (row === undefined) {

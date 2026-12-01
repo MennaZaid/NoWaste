@@ -41,7 +41,14 @@ describe('FR-ACC-04 log in and log out', () => {
 
     expect(response.status).toBe(200);
     const body = response.body as { token: string; user: Record<string, unknown> };
-    expect(body.user).toEqual({ id: consumer.id, role: 'consumer', status: 'Active', language: 'ar' });
+    expect(body.user).toEqual({
+      id: consumer.id,
+      role: 'consumer',
+      status: 'Active',
+      language: 'ar',
+      // D-135: the name given at sign-up.
+      fullName: 'Mona Ali',
+    });
     expect(typeof body.token).toBe('string');
   });
 
@@ -311,6 +318,8 @@ describe('FR-ACC-09 the saved language on the account', () => {
       language: 'ar',
       email: 'org@example.com',
       phone: null,
+      // D-135: only customers give a full name.
+      fullName: null,
     });
   });
 

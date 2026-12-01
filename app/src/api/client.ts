@@ -9,7 +9,6 @@ import type {
   Language,
   PartnerProfile,
   PartnerRole,
-  RegistrationField,
   RejectionReason,
   SignUpField,
   VendorProfile,
@@ -63,6 +62,8 @@ export async function isServerHealthy(): Promise<boolean> {
 }
 
 export interface RegisterRequest {
+  /** D-135: required for a customer. */
+  fullName?: string;
   email?: string;
   phone?: string;
   password: string;
@@ -71,7 +72,7 @@ export interface RegisterRequest {
 
 export type RegisterResult =
   | { kind: 'created'; id: string }
-  | { kind: 'invalid'; fields: RegistrationField[] } // E-ACC-02
+  | { kind: 'invalid'; fields: SignUpField[] } // E-ACC-02
   | { kind: 'duplicate'; field: 'email' | 'phone' } // E-ACC-01
   | { kind: 'unreachable' }
   | { kind: 'unexpected' };
@@ -80,7 +81,7 @@ export type RegisterResult =
 export async function registerConsumer(body: RegisterRequest): Promise<RegisterResult> {
   const result = await postRegister(body);
   if (result.kind === 'created') return { kind: 'created', id: result.id };
-  if (result.kind === 'invalid') return { kind: 'invalid', fields: result.fields as RegistrationField[] };
+  if (result.kind === 'invalid') return { kind: 'invalid', fields: result.fields };
   return result;
 }
 
@@ -158,6 +159,8 @@ export interface SessionUser {
   role: AccountRole;
   status: AccountStatus;
   language: Language;
+  /** D-135: the customer's full name; missing or null for older accounts and other roles. */
+  fullName?: string | null;
 }
 
 export type LoginResult =

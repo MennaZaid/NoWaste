@@ -28,6 +28,8 @@ export interface SessionUser {
   role: Role;
   status: AccountStatus;
   language: Language;
+  /** D-135: the customer's full name, or null. */
+  fullName: string | null;
 }
 
 export interface LoginResult {
@@ -76,7 +78,13 @@ async function compareWithDummy(password: string): Promise<void> {
 }
 
 function toSessionUser(user: UserRecord): SessionUser {
-  return { id: user.id, role: user.role, status: user.status, language: user.language };
+  return {
+    id: user.id,
+    role: user.role,
+    status: user.status,
+    language: user.language,
+    fullName: user.fullName,
+  };
 }
 
 export async function logIn(emailOrPhone: unknown, password: unknown): Promise<LoginResult> {

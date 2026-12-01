@@ -42,7 +42,15 @@
       "admin": "Administrator",
       "adminDescription": "A member of the NoWaste team who reviews applications"
     },
-    "adminNote": "Administrator accounts are created by the NoWaste team. You cannot register one in the app."
+    "adminNote": "Administrator accounts are created by the NoWaste team. You cannot register one in the app.",
+    "tagline": "Good food, less waste",
+    "signUp": "Sign up",
+    "signUpHint": "Choose how you will use NoWaste and create an account"
+  },
+  "signUp": {
+    "title": "Sign up as",
+    "subtitle": "Choose how you'll use NoWaste.",
+    "continue": "Continue"
   },
   "register": {
     "title": "Create account",
@@ -72,7 +80,9 @@
     "introPartner": "Tell us about your organisation. An administrator reviews every partner application before you can receive food.",
     "submitApplication": "Send application",
     "submittingApplication": "Sending your application…",
-    "accountSection": "Your login details"
+    "accountSection": "Your login details",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "e.g. Ahmed Mohamed"
   },
   "errors": {
     "fixFields": "Please correct the highlighted fields.",
@@ -108,7 +118,9 @@
     "closesAtInvalid": "Choose a valid closing time.",
     "opensAtRequired": "Choose the opening time.",
     "closesAtRequired": "Choose the closing time.",
-    "closesAtSame": "Choose a closing time different from the opening time."
+    "closesAtSame": "Choose a closing time different from the opening time.",
+    "fullNameRequired": "Enter your full name.",
+    "fullNameTooLong": "Keep your name to {{max}} characters or fewer."
   },
   "duplicate": {
     "emailTitle": "This email is already registered",
@@ -197,7 +209,11 @@
     "identifierPlaceholder": "name@example.com or 01012345678",
     "passwordLabel": "Password",
     "submit": "Log in",
-    "submitting": "Logging in…"
+    "submitting": "Logging in…",
+    "welcomeBack": "Welcome back!",
+    "subtitle": "Save the food near you today.",
+    "newHere": "New here?",
+    "createAccount": "Create an account"
   },
   "session": {
     "logout": "Log out",
@@ -1081,5 +1097,41 @@
     "review": "Review",
     "ramadan": "Ramadan",
     "manage": "Manage"
+  },
+  "vendorOrders": {
+    "upcoming": "Upcoming · {{count}}",
+    "completed": "Completed",
+    "missed": "Missed",
+    "window": "Pickup {{start}}–{{end}}",
+    "loadFailed": "Could not load your orders. Check your connection and try again.",
+    "empty": {
+      "upcoming": "No bags are reserved for pickup right now.",
+      "completed": "No bags have been handed over yet.",
+      "missed": "No missed pickups."
+    }
+  },
+  "shopMenu": {
+    "shopSection": "Shop",
+    "branches": "Branches",
+    "hours": "Opening hours"
+  },
+  "branchList": {
+    "intro": "Pickups can only happen while a branch is open.",
+    "openNow": "Open now",
+    "closed": "Closed",
+    "everyDay": "Every day · {{hours}}",
+    "noHours": "No opening hours yet",
+    "edit": "Edit",
+    "add": "+ Add a branch",
+    "loadFailed": "Could not load your branches. Check your connection and try again."
+  },
+  "adminStats": {
+    "pending": "Pending",
+    "vendors": "Vendors",
+    "partners": "Partners",
+    "update": "Update",
+    "ramadanTimes": "Iftar {{iftar}} · Suhoor {{suhoor}}",
+    "ramadanNotSet": "Times not set yet",
+    "ramadanHint": "Opens the Ramadan times"
   }
 }

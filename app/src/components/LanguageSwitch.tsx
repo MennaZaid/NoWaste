@@ -17,9 +17,11 @@ interface LanguageSwitchProps {
   compact?: boolean;
 }
 
-const OPTIONS: readonly { value: Language; short: string }[] = [
-  { value: 'en', short: 'E' },
-  { value: 'ar', short: 'ع' },
+// The Arabic letter is drawn much larger than a Latin capital at the same font size, so the E gets a bigger size
+// (`scale`) to look the same size as the ع (Maryam, 2026-12-01).
+const OPTIONS: readonly { value: Language; short: string; scale: number }[] = [
+  { value: 'en', short: 'E', scale: 1.3 },
+  { value: 'ar', short: 'ع', scale: 1 },
 ];
 
 export function LanguageSwitch({ compact = false }: LanguageSwitchProps) {
@@ -52,7 +54,13 @@ export function LanguageSwitch({ compact = false }: LanguageSwitchProps) {
             <AppText
               center
               color={selected ? 'cta' : 'onCta'}
-              style={[styles.letter, { fontSize: compact ? 16 : 18 }]}
+              style={[
+                styles.letter,
+                {
+                  fontSize: Math.round((compact ? 16 : 18) * option.scale),
+                  lineHeight: Math.round((compact ? 16 : 18) * option.scale * 1.35),
+                },
+              ]}
             >
               {option.short}
             </AppText>
@@ -83,6 +91,5 @@ const styles = StyleSheet.create({
   },
   letter: {
     fontFamily: fonts.display[700],
-    lineHeight: 24,
   },
 });

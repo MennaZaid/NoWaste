@@ -237,6 +237,9 @@ function validateSignUp(input) {
 
   if (!SIGN_UP_ROLES.includes(role)) {
     fields.push('role');
+  } else if (role === 'consumer') {
+    // D-135 (Maryam, 2026-12-01): a customer gives a full name, up to the D-29 name length.
+    if (!isFilledText(input.fullName, TEXT_LIMITS.name)) fields.push('fullName');
   } else if (role === 'vendor') {
     checkVendorProfile(asObject(input.vendorProfile), fields);
   } else if (PARTNER_ROLES.includes(role)) {
@@ -247,7 +250,8 @@ function validateSignUp(input) {
     return { ok: false, fields };
   }
 
-  return { ok: true, value: { ...account.value, ...applicationValue(role, input) } };
+  const fullName = role === 'consumer' ? input.fullName.trim() : null;
+  return { ok: true, value: { ...account.value, fullName, ...applicationValue(role, input) } };
 }
 
 /**

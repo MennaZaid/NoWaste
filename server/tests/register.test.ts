@@ -13,7 +13,8 @@ function register(body: Record<string, unknown>) {
   return request(app).post('/auth/register').send(body);
 }
 
-const valid = { password: 'abcd1234', language: 'en' };
+// D-135: a customer also gives a full name.
+const valid = { fullName: 'Mona Ali', password: 'abcd1234', language: 'en' };
 
 beforeEach(async () => {
   await deleteAllUsers();
@@ -25,6 +26,34 @@ afterAll(async () => {
 });
 
 describe('FR-ACC-01 consumer registration with an email address or phone number', () => {
+  test('FR-ACC-01 D-135 the full name is saved, trimmed, and returned by GET /users/me', async () => {
+    await register({ ...valid, fullName: '  Mona Ali  ', email: 'mona@example.com' });
+
+    expect((await findUserByEmail('mona@example.com'))?.fullName).toBe('Mona Ali');
+    const login = await request(app)
+      .post('/auth/login')
+      .send({ emailOrPhone: 'mona@example.com', password: 'abcd1234' });
+    const me = await request(app)
+      .get('/users/me')
+      .set('Authorization', `Bearer ${(login.body as { token: string }).token}`);
+    expect((me.body as { fullName: string }).fullName).toBe('Mona Ali');
+  });
+
+  test.each([
+    ['missing', undefined],
+    ['blank', '   '],
+    ['over 80 characters', 'a'.repeat(81)],
+  ])(
+    'E-ACC-02 D-135 a customer with a %s full name is refused and nothing is saved',
+    async (_case, fullName) => {
+      const response = await register({ ...valid, fullName, email: 'mona@example.com' });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'E-ACC-02', fields: ['fullName'] });
+      expect(await countUsers()).toBe(0);
+    },
+  );
+
   test('FR-ACC-01 register with a valid email creates an Active consumer', async () => {
     const response = await register({ ...valid, email: 'mona@example.com' });
 
@@ -150,13 +179,22 @@ describe('E-ACC-02 invalid email, phone or password (password rules: decision D-
 
   test('E-ACC-02 several invalid fields at once are all listed', async () => {
     await expectRejected(
-      { email: 'userexample.com', phone: '0131234567', password: 'short', language: 'en' },
+      {
+        fullName: 'Mona Ali',
+        email: 'userexample.com',
+        phone: '0131234567',
+        password: 'short',
+        language: 'en',
+      },
       ['email', 'phone', 'password'],
     );
   });
 
   test('E-ACC-02 a missing or unsupported language is rejected', async () => {
-    await expectRejected({ email: 'a@example.com', password: 'abcd1234', language: 'fr' }, ['language']);
+    await expectRejected(
+      { fullName: 'Mona Ali', email: 'a@example.com', password: 'abcd1234', language: 'fr' },
+      ['language'],
+    );
   });
 });
 
@@ -186,6 +224,7 @@ describe('NFR-09b passwords are stored only as salted hashes', () => {
 describe('FR-ACC-01 and E-ACC-02 Arabic input and both identifiers (decisions D-11, D-12, D-18)', () => {
   test('E-ACC-02 a password of Arabic letters and Arabic-Indic digits is accepted', async () => {
     const response = await register({
+      fullName: 'منى علي',
       email: 'arabic-pass@example.com',
       password: 'كلمةسر١٢',
       language: 'ar',
@@ -196,6 +235,7 @@ describe('FR-ACC-01 and E-ACC-02 Arabic input and both identifiers (decisions D-
 
   test('E-ACC-02 a password of Arabic letters only is rejected', async () => {
     const response = await register({
+      fullName: 'منى علي',
       email: 'arabic-pass@example.com',
       password: 'كلمةسرطويلة',
       language: 'ar',

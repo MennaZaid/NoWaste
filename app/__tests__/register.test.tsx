@@ -19,9 +19,11 @@ beforeEach(async () => {
   mockedRegister.mockReset();
 });
 
-async function openRegister() {
+async function openRegister({ fullName = 'Mona Ali' }: { fullName?: string } = {}) {
   const result = await renderApp('/register');
   await screen.findByText('Sign up with your email address or your mobile number.');
+  // D-135: a customer gives a full name first.
+  if (fullName !== '') await fireEvent.changeText(screen.getByTestId('register-full-name'), fullName);
   return result;
 }
 
@@ -40,11 +42,34 @@ describe('FR-ACC-01 registering on the app', () => {
 
     expect(await screen.findByTestId('registered-title')).toHaveTextContent('Account created');
     expect(mockedRegister).toHaveBeenCalledWith({
+      fullName: 'Mona Ali',
       email: 'mona@example.com',
       password: 'abcd1234',
       language: 'en',
     });
     expect(app.getPathname()).toBe('/registered');
+  });
+
+  test('FR-ACC-01 D-135 a missing full name is marked and nothing is sent', async () => {
+    await openRegister({ fullName: '' });
+
+    await fireEvent.changeText(screen.getByLabelText('Email address'), 'mona@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'abcd1234');
+    await submit();
+
+    expect(await screen.findByText('Enter your full name.')).toBeOnTheScreen();
+    expect(mockedRegister).not.toHaveBeenCalled();
+  });
+
+  test('FR-ACC-01 D-135 a full name over 80 characters is marked and nothing is sent', async () => {
+    await openRegister({ fullName: 'a'.repeat(81) });
+
+    await fireEvent.changeText(screen.getByLabelText('Email address'), 'mona@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'abcd1234');
+    await submit();
+
+    expect(await screen.findByText('Keep your name to 80 characters or fewer.')).toBeOnTheScreen();
+    expect(mockedRegister).not.toHaveBeenCalled();
   });
 
   test('FR-ACC-01 app registers with a mobile number and sends the chosen language', async () => {
@@ -59,6 +84,7 @@ describe('FR-ACC-01 registering on the app', () => {
 
     expect(await screen.findByTestId('registered-title')).toHaveTextContent('تم إنشاء الحساب');
     expect(mockedRegister).toHaveBeenCalledWith({
+      fullName: 'Mona Ali',
       phone: '01012345678',
       password: 'abcd1234',
       language: 'ar',
@@ -160,14 +186,17 @@ describe('NFR-07a accessibility labels', () => {
     'NFR-07a every button and input on the Welcome and Register screens has a label (%s)',
     async (languageButton) => {
       await renderApp('/');
-      await screen.findByText('Welcome to NoWaste');
+      await screen.findByText('Good food, less waste');
       await fireEvent.press(screen.getByRole('button', { name: languageButton }));
       await waitFor(() => {
         expect(screen.getByRole('button', { name: languageButton })).toBeSelected();
       });
       expectEveryControlLabelled(0);
 
-      // D-30: choose the consumer role (the first option) before Register appears.
+      // D-135: Sign up opens Sign up as; choose the consumer role (the first option) before Continue.
+      await fireEvent.press(screen.getByTestId('welcome-signup'));
+      await screen.findByTestId('welcome-roles');
+      expectEveryControlLabelled(0);
       await fireEvent.press(screen.getAllByRole('radio')[0]!);
       expectEveryControlLabelled(0);
       await fireEvent.press(screen.getByTestId('welcome-register'));
@@ -245,9 +274,8 @@ describe('Register screen details', () => {
 describe('Welcome and Account created screens', () => {
   test('FR-ACC-04 Log in on the Welcome screen opens the Log in screen', async () => {
     const app = await renderApp('/');
-    // D-30: a role is chosen first; Log in then appears.
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Consumer' }));
-    await fireEvent.press(screen.getByTestId('welcome-login'));
+    // D-135: Log in is on the Welcome screen itself.
+    await fireEvent.press(await screen.findByTestId('welcome-login'));
 
     expect(await screen.findByLabelText('Email address or mobile number')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/login');
@@ -256,16 +284,18 @@ describe('Welcome and Account created screens', () => {
   test('FR-ACC-01 Back to start on the success screen returns to the Welcome screen', async () => {
     mockedRegister.mockResolvedValue({ kind: 'created', id: 'u3' });
     const app = await renderApp('/');
+    await fireEvent.press(await screen.findByTestId('welcome-signup'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Consumer' }));
     await fireEvent.press(screen.getByTestId('welcome-register'));
-    await fireEvent.changeText(await screen.findByLabelText('Email address'), 'mona@example.com');
+    await fireEvent.changeText(await screen.findByTestId('register-full-name'), 'Mona Ali');
+    await fireEvent.changeText(screen.getByLabelText('Email address'), 'mona@example.com');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'abcd1234');
     await submit();
     await screen.findByTestId('registered-title');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back to start' }));
 
-    expect(await screen.findByText('Welcome to NoWaste')).toBeOnTheScreen();
+    expect(await screen.findByText('Good food, less waste')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/');
   });
 

@@ -38,11 +38,12 @@ export async function signUp(input: SignUpInput): Promise<SignedUpUser> {
     throw new SrsError(400, { error: 'E-ACC-02', fields: validation.fields });
   }
 
-  const { email, phone, password, language, role, vendorProfile, partnerProfile } = validation.value;
+  const { email, phone, password, language, role, fullName, vendorProfile, partnerProfile } =
+    validation.value;
   const status = role === 'consumer' ? 'Active' : 'Pending';
   // NFR-09b: bcrypt adds a random salt to every hash.
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-  const user: NewUser = { email, phone, passwordHash, role, status, language };
+  const user: NewUser = { email, phone, passwordHash, role, status, language, fullName };
 
   let created: UserRecord;
   try {
@@ -70,6 +71,8 @@ export interface Me {
   language: UserRecord['language'];
   email: string | null;
   phone: string | null;
+  /** D-135: the customer's full name, or null. */
+  fullName: string | null;
 }
 
 function toMe(user: UserRecord): Me {
@@ -80,6 +83,7 @@ function toMe(user: UserRecord): Me {
     language: user.language,
     email: user.email,
     phone: user.phone,
+    fullName: user.fullName,
   };
 }
 

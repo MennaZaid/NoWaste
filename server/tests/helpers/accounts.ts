@@ -61,6 +61,8 @@ export async function createAccount(
         password: PASSWORD,
         language: 'ar',
         role,
+        // D-135: a customer gives a full name.
+        ...(role === 'consumer' ? { fullName: 'Mona Ali' } : {}),
         ...(group === 'vendor' ? { vendorProfile } : {}),
         ...(group === 'partner'
           ? {

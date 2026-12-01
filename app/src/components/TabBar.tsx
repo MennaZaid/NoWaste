@@ -1,7 +1,7 @@
 // D-134 (Maryam, 2026-12-01): the bottom tab bar of the mockups, one set per role group. It only moves between the
 // screens that already exist; nothing about what a screen does changes.
 //   Customer: Explore (the map) · Orders (my reservations) · Assistant · Profile
-//   Vendor:   Home · Listings · Shop (the shop's menu: hours, ratings, impact, account)
+//   Vendor:   Home · Listings · Orders · Shop (the shop's menu: branches, hours, ratings, impact, account)
 //   Partner:  Home · Impact · Profile
 //   Admin:    Review (applications) · Ramadan · Impact · Manage (accounts, reports, flags, account)
 // It is hidden before login, while an application waits or is refused, and on the forms that take the whole screen
@@ -11,7 +11,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { roleGroupOf, useAuth, type RoleGroup } from '@/auth/AuthProvider';
+import type { SessionUser } from '@/api/client';
+import { roleGroupOf, useAuth, useOptionalAuth, type RoleGroup } from '@/auth/AuthProvider';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
@@ -41,6 +42,8 @@ const TABS: Record<RoleGroup, readonly Tab[]> = {
   vendor: [
     { key: 'home', icon: 'home', href: '/home', owns: ['/home', '/notifications'] },
     { key: 'listings', icon: 'list', href: '/listings', owns: ['/listings'] },
+    // D-135: the mockup's Orders tab (before Shop, which owns the other /vendor pages).
+    { key: 'orders', icon: 'receipt', href: '/vendor/orders' as Href, owns: ['/vendor/orders'] },
     { key: 'shop', icon: 'store', href: '/profile', owns: ['/profile', '/vendor', '/impact'] },
   ],
   partner: [
@@ -64,6 +67,7 @@ const TABS: Record<RoleGroup, readonly Tab[]> = {
 /** The screens that take the whole screen: no tab bar there. */
 const FULL_SCREEN = [
   '/register',
+  '/signup',
   '/registered',
   '/applied',
   '/login',
@@ -72,6 +76,27 @@ const FULL_SCREEN = [
   '/pay',
   '/zakat/new',
 ];
+
+/** Whether the tab bar is drawn for this account on this path (also used by Screen, D-134). */
+export function tabBarShown(user: SessionUser | null, path: string): boolean {
+  if (
+    user === null ||
+    path === '/' ||
+    FULL_SCREEN.some((start) => path === start || path.startsWith(`${start}/`))
+  ) {
+    return false;
+  }
+  const group = roleGroupOf(user.role);
+  // An application that waits or was refused, or a suspended account, has only its home screen.
+  return !((group === 'vendor' || group === 'partner') && user.status !== 'Approved');
+}
+
+/** True while the tab bar is on screen; screens then leave the bottom safe area to it (no double gap). */
+export function useTabBarShown(): boolean {
+  const auth = useOptionalAuth();
+  const path = usePathname();
+  return tabBarShown(auth?.user ?? null, path);
+}
 
 function owns(tab: Tab, path: string): boolean {
   return tab.owns.some((start) => path === start || path.startsWith(`${start}/`));
@@ -87,16 +112,8 @@ export function TabBar() {
   // D-94: the customer's Profile tab opens the profile menu (Active, Past, Zakat, Impact, Edit profile).
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (
-    user === null ||
-    path === '/' ||
-    FULL_SCREEN.some((start) => path === start || path.startsWith(`${start}/`))
-  ) {
-    return null;
-  }
+  if (!tabBarShown(user, path) || user === null) return null;
   const group = roleGroupOf(user.role);
-  // An application that waits or was refused, or a suspended account, has only its home screen.
-  if ((group === 'vendor' || group === 'partner') && user.status !== 'Approved') return null;
   const tabs = TABS[group];
   // The admin's applications page (/admin/<id>) belongs to Review.
   const active = tabs.find((tab) => owns(tab, path))?.key ?? (path.startsWith('/admin/') ? 'review' : null);

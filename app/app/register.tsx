@@ -20,7 +20,6 @@ import {
   TEXT_LIMITS,
   type AcceptedFoodType,
   validateApplication,
-  validateRegistration,
   validateSignUp,
   type PartnerRole,
   type SignUpField,
@@ -75,6 +74,8 @@ export default function RegisterScreen() {
   // A partner says which kind on this screen; nothing is chosen at the start.
   const [partnerType, setPartnerType] = useState<PartnerRole | null>(null);
   const [method, setMethod] = useState<Method>('email');
+  // D-135: the customer's full name.
+  const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [invalid, setInvalid] = useState<SignUpField[]>([]);
@@ -272,11 +273,13 @@ export default function RegisterScreen() {
     }
 
     const body = {
+      fullName,
       ...(method === 'email' ? { email: identifier } : { phone: identifier }),
       password,
       language,
     };
-    const check = validateRegistration(body);
+    // D-135: a customer sign-up (no role means consumer) also needs the full name.
+    const check = validateSignUp(body);
     if (!check.ok) {
       setInvalid(check.fields);
       return;
@@ -675,6 +678,30 @@ export default function RegisterScreen() {
         <AppText variant="heading" accessibilityRole="header">
           {t('register.accountSection')}
         </AppText>
+      ) : null}
+
+      {/* D-135: the customer's full name, first on the customer form. */}
+      {isConsumer ? (
+        <TextField
+          testID="register-full-name"
+          label={t('register.fullNameLabel')}
+          placeholder={t('register.fullNamePlaceholder')}
+          value={fullName}
+          onChangeText={(text) => {
+            setFullName(text);
+            clearField('fullName');
+          }}
+          error={textError(
+            'fullName',
+            fullName,
+            'errors.fullNameRequired',
+            'errors.fullNameTooLong',
+            TEXT_LIMITS.name,
+          )}
+          autoComplete="name"
+          textContentType="name"
+          autoCapitalize="words"
+        />
       ) : null}
 
       {/* D-105: the login details stay the same when a rejected application is sent again. */}

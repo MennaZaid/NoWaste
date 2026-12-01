@@ -6,6 +6,7 @@ import RegisterScreen from '../../app/register';
 import RegisteredScreen from '../../app/registered';
 import AppliedScreen from '../../app/applied';
 import LoginScreen from '../../app/login';
+import SignUpAsScreen from '../../app/signup';
 import HomeScreen from '../../app/home';
 import ApplicationScreen from '../../app/admin/[userId]';
 import RamadanTimesScreen from '../../app/admin/ramadan';
@@ -31,6 +32,8 @@ import ZakatDonateScreen from '../../app/zakat/new/[id]';
 import ZakatReceiptScreen from '../../app/zakat/[id]';
 import ZakatReceiptsScreen from '../../app/zakat/index';
 import NotificationsScreen from '../../app/notifications';
+import VendorOrdersScreen from '../../app/vendor/orders';
+import BranchesScreen from '../../app/vendor/branches';
 
 export function renderApp(initialUrl = '/') {
   return renderRouter(
@@ -38,6 +41,7 @@ export function renderApp(initialUrl = '/') {
       _layout: RootLayout,
       index: WelcomeScreen,
       register: RegisterScreen,
+      signup: SignUpAsScreen,
       registered: RegisteredScreen,
       applied: AppliedScreen,
       login: LoginScreen,
@@ -53,6 +57,8 @@ export function renderApp(initialUrl = '/') {
       'listings/index': MyListingsScreen,
       'vendor/hours': OpeningHoursScreen,
       'vendor/ratings': MyShopRatingsScreen,
+      'vendor/orders': VendorOrdersScreen,
+      'vendor/branches': BranchesScreen,
       'offers/[id]': OfferScreen,
       'reservations/[id]': ReservationScreen,
       'reservations/index': MyReservationsScreen,
